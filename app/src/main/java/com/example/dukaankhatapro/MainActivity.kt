@@ -1,86 +1,108 @@
-package com.example.dukaankhatapro
 
-import android.os.Bundle
-import android.widget.*
-import androidx.appcompat.app.AppCompatActivity
-import android.graphics.Color
-import android.view.Gravity
+package com.example.dukaankhatapro;
 
-class MainActivity : AppCompatActivity() {
+import android.app.Activity;
+import android.os.Bundle;
+import android.widget.*;
+import android.view.View;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+public class MainActivity extends Activity {
 
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(24, 30, 24, 24)
-            setBackgroundColor(Color.WHITE)
-        }
+    DatabaseHelper database;
+    EditText nameInput, phoneInput, amountInput;
+    TextView balanceText;
+    String selectedPhone = "";
 
-        val title = TextView(this).apply {
-            text = "Dukaan Khata Pro"
-            textSize = 26f
-            setTextColor(Color.BLACK)
-            gravity = Gravity.CENTER
-        }
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
 
-        val subtitle = TextView(this).apply {
-            text = "आपकी दुकान का डिजिटल उधार खाता"
-            textSize = 16f
-            gravity = Gravity.CENTER
-            setPadding(0, 12, 0, 25)
-        }
+        database = new DatabaseHelper(this);
 
-        val addCustomer = EditText(this).apply {
-            hint = "ग्राहक का नाम"
-        }
+        nameInput = findViewById(R.id.customerName);
+        phoneInput = findViewById(R.id.customerPhone);
+        amountInput = findViewById(R.id.amountInput);
+        balanceText = findViewById(R.id.balanceText);
 
-        val phone = EditText(this).apply {
-            hint = "मोबाइल नंबर"
-            inputType = 3
-        }
+        Button addCustomer = findViewById(R.id.addCustomer);
+        Button addUdhar = findViewById(R.id.addUdhar);
+        Button addJama = findViewById(R.id.addJama);
 
-        val addButton = Button(this).apply {
-            text = "ग्राहक जोड़ें"
-        }
+        addCustomer.setOnClickListener(v -> {
+            String name = nameInput.getText().toString().trim();
+            String phone = phoneInput.getText().toString().trim();
 
-        val customerList = TextView(this).apply {
-            text = "ग्राहक सूची अभी खाली है"
-            textSize = 18f
-            setPadding(0, 25, 0, 10)
-        }
-
-        addButton.setOnClickListener {
-            val name = addCustomer.text.toString().trim()
-            val number = phone.text.toString().trim()
-
-            if (name.isEmpty() || number.length != 10) {
-                Toast.makeText(
-                    this,
-                    "सही नाम और 10 अंकों का मोबाइल नंबर डालें",
-                    Toast.LENGTH_SHORT
-                ).show()
-            } else {
-                customerList.text =
-                    "ग्राहक: $name\nमोबाइल: $number"
-                Toast.makeText(
-                    this,
-                    "ग्राहक जोड़ा गया",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                addCustomer.text.clear()
-                phone.text.clear()
+            if (name.isEmpty() || phone.isEmpty()) {
+                Toast.makeText(this, "नाम और मोबाइल नंबर भरें",
+                    Toast.LENGTH_SHORT).show();
+                return;
             }
+
+            if (database.addCustomer(name, phone)) {
+                selectedPhone = phone;
+                updateBalance();
+                Toast.makeText(this, "ग्राहक जुड़ गया",
+                    Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, "ग्राहक पहले से मौजूद है",
+                    Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        addUdhar.setOnClickListener(v -> addEntry("UDHAR"));
+        addJama.setOnClickListener(v -> addEntry("JAMA"));
+    }
+
+    private void addEntry(String type) {
+        if (selectedPhone.isEmpty()) {
+            Toast.makeText(this, "पहले ग्राहक जोड़ें",
+                Toast.LENGTH_SHORT).show();
+            return;
         }
 
-        layout.addView(title)
-        layout.addView(subtitle)
-        layout.addView(addCustomer)
-        layout.addView(phone)
-        layout.addView(addButton)
-        layout.addView(customerList)
+        String amountText = amountInput.getText().toString().trim();
 
-        setContentView(layout)
+        if (amountText.isEmpty()) return;
+
+        double amount;
+        try {
+            amount = Double.parseDouble(amountText);
+        } catch (NumberFormatException e) {
+            return;
+        }
+
+        if (amount <= 0) return;
+
+        if (type.equals("JAMA") &&
+            amount > database.getBalance(selectedPhone)) {
+            Toast.makeText(this, "जमा रकम बाकी से अधिक है",
+                Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String date = new SimpleDateFormat(
+            "dd-MM-yyyy HH:mm", Locale.getDefault()
+        ).format(new Date());
+
+        boolean saved = database.addTransaction(
+            selectedPhone, type, amount, date, ""
+        );
+
+        if (saved) {
+            amountInput.setText("");
+            updateBalance();
+        }
+    }
+
+    private void updateBalance() {
+        double balance = database.getBalance(selectedPhone);
+        balanceText.setText(
+            "कुल बाकी: ₹" + String.format(Locale.getDefault(),
+            "%.2f", balance)
+        );
     }
 }
