@@ -1,0 +1,84 @@
+
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Dukaan Khata Pro"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:padding="16dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ग्राहक का नाम"
+            android:textSize="16sp"/>
+
+        <EditText
+            android:id="@+id/customerName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="नाम लिखें"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="मोबाइल नंबर"
+            android:textSize="16sp"/>
+
+        <EditText
+            android:id="@+id/customerPhone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="मोबाइल नंबर"
+            android:inputType="phone"/>
+
+        <Button
+            android:id="@+id/addCustomer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ग्राहक जोड़ें"/>
+
+        <TextView
+            android:id="@+id/balanceText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="कुल बाकी: ₹0"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:padding="20dp"/>
+
+        <EditText
+            android:id="@+id/amountInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="रकम डालें"
+            android:inputType="numberDecimal"/>
+
+        <Button
+            android:id="@+id/addUdhar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="उधार जोड़ें"/>
+
+        <Button
+            android:id="@+id/addJama"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="जमा रकम जोड़ें"/>
+
+    </LinearLayout>
+</ScrollView>
