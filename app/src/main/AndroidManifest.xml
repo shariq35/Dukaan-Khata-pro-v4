@@ -20,4 +20,16 @@
 
     </application>
 
+<service
+    android:name=".PaymentNotificationListener"
+    android:label="Dukaan Khata Pro Payment Voice"
+    android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+    android:exported="true">
+
+    <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+    </intent-filter>
+
+</service>
+    
 </manifest>
