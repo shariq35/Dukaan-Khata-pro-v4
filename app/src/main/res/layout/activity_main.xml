@@ -297,7 +297,16 @@
                         android:textColor="#FFFFFF"
                         android:layout_marginStart="3dp"/>
                 </LinearLayout>
-
+                   <Button
+                        android:id="@+id/btnVoiceAlert"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:backgroundTint="#1976D2"
+                        android:text="🔊 पेमेंट की आवाज़ चालू करें"
+                        android:textColor="#FFFFFF"
+                        android:textStyle="bold" />
+                
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
