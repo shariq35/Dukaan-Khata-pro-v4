@@ -8,10 +8,10 @@ android {
     compileSdk = 35
 
     defaultConfig {
-     applicationId = "com.shariq35.dukaankhatapro.v4"
+        applicationId = "com.example.dukaankhatapro"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
+        versionCode = 4
         versionName = "4.0"
     }
 
@@ -29,7 +29,4 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
-}
-dependencies {
-    implementation("androidx.appcompat:appcompat:1.7.0")
 }
