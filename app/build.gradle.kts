@@ -8,7 +8,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.dukaankhatapro"
+     applicationId = "com.shariq35.dukaankhatapro.v4"
         minSdk = 23
         targetSdk = 35
         versionCode = 1
