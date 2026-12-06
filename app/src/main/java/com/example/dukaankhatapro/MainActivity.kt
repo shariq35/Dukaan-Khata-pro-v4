@@ -10,7 +10,6 @@ import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.content.Intent
 import android.provider.Settings
 import android.os.StrictMode
 import android.telephony.SmsManager
