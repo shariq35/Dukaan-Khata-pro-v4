@@ -1,108 +1,89 @@
+package com.example.dukaankhatapro
 
-package com.example.dukaankhatapro;
+import android.app.Activity
+import android.os.Bundle
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
+import android.widget.Toast
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-import android.app.Activity;
-import android.os.Bundle;
-import android.widget.*;
-import android.view.View;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
+class MainActivity : Activity() {
 
-public class MainActivity extends Activity {
+    private lateinit var database: DatabaseHelper
+    private lateinit var nameInput: EditText
+    private lateinit var phoneInput: EditText
+    private lateinit var amountInput: EditText
+    private lateinit var balanceText: TextView
+    private var selectedPhone: String = ""
 
-    DatabaseHelper database;
-    EditText nameInput, phoneInput, amountInput;
-    TextView balanceText;
-    String selectedPhone = "";
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        database = DatabaseHelper(this)
 
-        database = new DatabaseHelper(this);
+        nameInput = findViewById(R.id.customerName)
+        phoneInput = findViewById(R.id.customerPhone)
+        amountInput = findViewById(R.id.amountInput)
+        balanceText = findViewById(R.id.balanceText)
 
-        nameInput = findViewById(R.id.customerName);
-        phoneInput = findViewById(R.id.customerPhone);
-        amountInput = findViewById(R.id.amountInput);
-        balanceText = findViewById(R.id.balanceText);
+        val addCustomer: Button = findViewById(R.id.addCustomer)
+        val addUdhar: Button = findViewById(R.id.addUdhar)
+        val addJama: Button = findViewById(R.id.addJama)
 
-        Button addCustomer = findViewById(R.id.addCustomer);
-        Button addUdhar = findViewById(R.id.addUdhar);
-        Button addJama = findViewById(R.id.addJama);
-
-        addCustomer.setOnClickListener(v -> {
-            String name = nameInput.getText().toString().trim();
-            String phone = phoneInput.getText().toString().trim();
+        addCustomer.setOnClickListener {
+            val name = nameInput.text.toString().trim()
+            val phone = phoneInput.text.toString().trim()
 
             if (name.isEmpty() || phone.isEmpty()) {
-                Toast.makeText(this, "नाम और मोबाइल नंबर भरें",
-                    Toast.LENGTH_SHORT).show();
-                return;
+                Toast.makeText(this, "नाम और मोबाइल नंबर भरें", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
 
             if (database.addCustomer(name, phone)) {
-                selectedPhone = phone;
-                updateBalance();
-                Toast.makeText(this, "ग्राहक जुड़ गया",
-                    Toast.LENGTH_SHORT).show();
+                selectedPhone = phone
+                updateBalance()
+                Toast.makeText(this, "ग्राहक जुड़ गया", Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(this, "ग्राहक पहले से मौजूद है",
-                    Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "ग्राहक पहले से मौजूद है", Toast.LENGTH_SHORT).show()
             }
-        });
+        }
 
-        addUdhar.setOnClickListener(v -> addEntry("UDHAR"));
-        addJama.setOnClickListener(v -> addEntry("JAMA"));
+        addUdhar.setOnClickListener { addEntry("UDHAR") }
+        addJama.setOnClickListener { addEntry("JAMA") }
     }
 
-    private void addEntry(String type) {
+    private fun addEntry(type: String) {
         if (selectedPhone.isEmpty()) {
-            Toast.makeText(this, "पहले ग्राहक जोड़ें",
-                Toast.LENGTH_SHORT).show();
-            return;
+            Toast.makeText(this, "पहले ग्राहक जोड़ें", Toast.LENGTH_SHORT).show()
+            return
         }
 
-        String amountText = amountInput.getText().toString().trim();
+        val amountText = amountInput.text.toString().trim()
+        if (amountText.isEmpty()) return
 
-        if (amountText.isEmpty()) return;
+        val amount = amountText.toDoubleOrNull() ?: return
+        if (amount <= 0) return
 
-        double amount;
-        try {
-            amount = Double.parseDouble(amountText);
-        } catch (NumberFormatException e) {
-            return;
+        if (type == "JAMA" && amount > database.getBalance(selectedPhone)) {
+            Toast.makeText(this, "जमा रकम बाकी से अधिक है", Toast.LENGTH_SHORT).show()
+            return
         }
 
-        if (amount <= 0) return;
-
-        if (type.equals("JAMA") &&
-            amount > database.getBalance(selectedPhone)) {
-            Toast.makeText(this, "जमा रकम बाकी से अधिक है",
-                Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        String date = new SimpleDateFormat(
-            "dd-MM-yyyy HH:mm", Locale.getDefault()
-        ).format(new Date());
-
-        boolean saved = database.addTransaction(
-            selectedPhone, type, amount, date, ""
-        );
+        val date = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.getDefault()).format(Date())
+        val saved = database.addTransaction(selectedPhone, type, amount, date, "")
 
         if (saved) {
-            amountInput.setText("");
-            updateBalance();
+            amountInput.setText("")
+            updateBalance()
         }
     }
 
-    private void updateBalance() {
-        double balance = database.getBalance(selectedPhone);
-        balanceText.setText(
-            "कुल बाकी: ₹" + String.format(Locale.getDefault(),
-            "%.2f", balance)
-        );
+    private fun updateBalance() {
+        val balance = database.getBalance(selectedPhone)
+        balanceText.text = "कुल बाकी: ₹" + String.format(Locale.getDefault(), "%.2f", balance)
     }
 }
