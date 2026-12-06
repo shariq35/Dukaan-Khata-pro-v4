@@ -353,4 +353,12 @@ class MainActivity : Activity() {
             Toast.makeText(this, "PDF बनाने में समस्या आई", Toast.LENGTH_SHORT).show()
         }
     }
+
+private fun openPaymentVoiceSettings() {
+    val intent = Intent(
+        Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS
+    )
+    startActivity(intent)
+}
+
 }
