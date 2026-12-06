@@ -2,82 +2,198 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#F5F7FA"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="16dp">
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Dukaan Khata Pro"
-            android:textSize="26sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:padding="16dp"/>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="ग्राहक का नाम"
-            android:textSize="16sp"/>
-
-        <EditText
-            android:id="@+id/customerName"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="नाम लिखें"/>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="मोबाइल नंबर"
-            android:textSize="16sp"/>
-
-        <EditText
-            android:id="@+id/customerPhone"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="मोबाइल नंबर"
-            android:inputType="phone"/>
-
-        <Button
-            android:id="@+id/addCustomer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="ग्राहक जोड़ें"/>
-
-        <TextView
-            android:id="@+id/balanceText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="कुल बाकी: ₹0"
             android:textSize="24sp"
             android:textStyle="bold"
+            android:textColor="#1A237E"
             android:gravity="center"
-            android:padding="20dp"/>
+            android:paddingBottom="8dp"/>
+
+        <TextView
+            android:id="@+id/totalMarketBalance"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="बाज़ार में कुल उधार: ₹0.00"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF"
+            android:background="#283593"
+            android:gravity="center"
+            android:padding="12dp"
+            android:layout_marginBottom="16dp"/>
+
+        <!-- नया ग्राहक जोड़ने का सेक्शन -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#FFFFFF"
+            android:padding="12dp"
+            android:layout_marginBottom="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="नया ग्राहक जोड़ें"
+                android:textStyle="bold"
+                android:textSize="16sp"
+                android:textColor="#333333"
+                android:paddingBottom="6dp"/>
+
+            <EditText
+                android:id="@+id/customerName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="ग्राहक का नाम लिखें"/>
+
+            <EditText
+                android:id="@+id/customerPhone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="मोबाइल नंबर (10 अंक)"
+                android:inputType="phone"/>
+
+            <Button
+                android:id="@+id/addCustomer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="+ ग्राहक जोड़ें"
+                android:backgroundTint="#1565C0"
+                android:textColor="#FFFFFF"/>
+        </LinearLayout>
+
+        <!-- ग्राहक खोजें और लिस्ट देखें -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="सभी ग्राहक (खाता खोलने के लिए चुनें)"
+            android:textStyle="bold"
+            android:textSize="16sp"
+            android:textColor="#333333"
+            android:paddingBottom="6dp"/>
 
         <EditText
-            android:id="@+id/amountInput"
+            android:id="@+id/searchCustomer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="रकम डालें"
-            android:inputType="numberDecimal"/>
+            android:hint="नाम या नंबर से ग्राहक खोजें..."
+            android:background="#FFFFFF"
+            android:padding="10dp"
+            android:layout_marginBottom="8dp"/>
 
-        <Button
-            android:id="@+id/addUdhar"
+        <ListView
+            android:id="@+id/customerListView"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="उधार जोड़ें"/>
+            android:layout_height="180dp"
+            android:background="#FFFFFF"
+            android:layout_marginBottom="16dp"/>
 
-        <Button
-            android:id="@+id/addJama"
+        <!-- चुने गए ग्राहक का खाता सेक्शन -->
+        <LinearLayout
+            android:id="@+id/selectedCustomerSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="जमा रकम जोड़ें"/>
+            android:orientation="vertical"
+            android:background="#FFFFFF"
+            android:padding="12dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/selectedCustomerTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="ग्राहक: कोई नहीं"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="#000000"/>
+
+            <TextView
+                android:id="@+id/balanceText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="कुल बाकी: ₹0.00"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:textColor="#D32F2F"
+                android:paddingTop="4dp"
+                android:paddingBottom="10dp"/>
+
+            <EditText
+                android:id="@+id/amountInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="रकम डालें (₹)"
+                android:inputType="numberDecimal"/>
+
+            <EditText
+                android:id="@+id/noteInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="सामान का विवरण या नोट (वैकल्पिक)"/>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:weightSum="2"
+                android:layout_marginTop="6dp">
+
+                <Button
+                    android:id="@+id/addUdhar"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="उधार दें (+)"
+                    android:backgroundTint="#C62828"
+                    android:textColor="#FFFFFF"
+                    android:layout_marginEnd="4dp"/>
+
+                <Button
+                    android:id="@+id/addJama"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="जमा लें (-)"
+                    android:backgroundTint="#2E7D32"
+                    android:textColor="#FFFFFF"
+                    android:layout_marginStart="4dp"/>
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/whatsappReminder"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="WhatsApp पर उधार रिमाइंडर भेजें"
+                android:backgroundTint="#00897B"
+                android:textColor="#FFFFFF"
+                android:layout_marginTop="6dp"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="लेन-देन का इतिहास (History):"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:paddingTop="12dp"
+                android:paddingBottom="6dp"/>
+
+            <ListView
+                android:id="@+id/transactionListView"
+                android:layout_width="match_parent"
+                android:layout_height="200dp"/>
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>
