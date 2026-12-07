@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.dukaankhatapro"
+    namespace = "com.example.smartudharkhata"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.dukaankhatapro"
+        applicationId = "com.example.smartudharkhata"
         minSdk = 23
         targetSdk = 35
         versionCode = 4
