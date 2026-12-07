@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://android.com"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#EEF2F6">
 
-    <!-- 1. सुरक्षा लॉक स्क्रीन (PIN Lock) -->
+    <!-- PIN Lock Screen -->
     <LinearLayout
         android:id="@+id/lockScreenLayout"
         android:layout_width="match_parent"
@@ -17,7 +17,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="🔒 Dukaan Khata Pro"
+            android:text="🔒 Smart Udhar Khata"
             android:textSize="26sp"
             android:textStyle="bold"
             android:textColor="#FFFFFF"
@@ -57,7 +57,7 @@
             android:padding="12dp"/>
     </LinearLayout>
 
-    <!-- 2. मुख्य ऐप स्क्रीन -->
+    <!-- Main App Screen -->
     <ScrollView
         android:id="@+id/mainAppScroll"
         android:layout_width="match_parent"
@@ -71,7 +71,7 @@
             android:orientation="vertical"
             android:padding="14dp">
 
-            <!-- हेडर बार -->
+            <!-- Header -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -83,7 +83,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Dukaan Khata Pro"
+                    android:text="Smart Udhar Khata"
                     android:textSize="22sp"
                     android:textStyle="bold"
                     android:textColor="#FFFFFF"/>
@@ -99,7 +99,7 @@
                     android:paddingTop="6dp"/>
             </LinearLayout>
 
-            <!-- नया ग्राहक जोड़ने का कार्ड -->
+            <!-- Add Customer -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -141,7 +141,7 @@
                     android:layout_marginTop="4dp"/>
             </LinearLayout>
 
-            <!-- ग्राहक खोजें और लिस्ट देखें -->
+            <!-- Customer List -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -174,7 +174,7 @@
                     android:layout_height="170dp"/>
             </LinearLayout>
 
-            <!-- चुने गए ग्राहक का खाता कार्ड -->
+            <!-- Selected Customer Account -->
             <LinearLayout
                 android:id="@+id/selectedCustomerSection"
                 android:layout_width="match_parent"
@@ -227,6 +227,7 @@
                     android:layout_height="wrap_content"
                     android:hint="सामान का विवरण या नोट (वैकल्पिक)"/>
 
+                <!-- Udhar and Jama Buttons -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -246,15 +247,16 @@
 
                     <Button
                         android:id="@+id/addJama"
-                         android:layout_width="0dp"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="जमा लें (-)"
                         android:backgroundTint="#2E7D32"
                         android:textColor="#FFFFFF"
                         android:layout_marginStart="4dp"/>
-                                    </LinearLayout>
+                </LinearLayout>
 
+                <!-- WhatsApp PDF Call -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -297,16 +299,18 @@
                         android:textColor="#FFFFFF"
                         android:layout_marginStart="3dp"/>
                 </LinearLayout>
-                   <Button
-                        android:id="@+id/btnVoiceAlert"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="10dp"
-                        android:backgroundTint="#1976D2"
-                        android:text="🔊 पेमेंट की आवाज़ चालू करें"
-                        android:textColor="#FFFFFF"
-                        android:textStyle="bold" />
-                
+
+                <!-- Voice Alert -->
+                <Button
+                    android:id="@+id/btnVoiceAlert"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:backgroundTint="#1976D2"
+                    android:text="🔊 पेमेंट की आवाज़ चालू करें"
+                    android:textColor="#FFFFFF"
+                    android:textStyle="bold"/>
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
