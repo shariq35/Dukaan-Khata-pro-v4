@@ -1,3 +1,4 @@
+
 package com.example.dukaankhatapro
 
 import com.example.smartudharkhata.R
@@ -11,17 +12,20 @@ import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.StrictMode
+import android.os.Environment
+import android.provider.Settings
 import android.telephony.SmsManager
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.widget.*
+import androidx.core.content.FileProvider
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.security.MessageDigest
 
 class MainActivity : Activity() {
 
@@ -48,24 +52,22 @@ class MainActivity : Activity() {
     private lateinit var transactionListView: ListView
     private lateinit var autoSmsCheckbox: CheckBox
 
-    private var selectedPhone: String = ""
-    private var selectedName: String = ""
+    private var selectedPhone = ""
+    private var selectedName = ""
 
     private val customerDisplayList = ArrayList<String>()
     private val customerPhoneList = ArrayList<String>()
     private val customerNameList = ArrayList<String>()
+
+    private val smsPermissionCode = 101
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.activity_main)
 
-        val builder = StrictMode.VmPolicy.Builder()
-        StrictMode.setVmPolicy(builder.build())
-
         database = DatabaseHelper(this)
 
-        // PIN LOCK
         lockScreenLayout = findViewById(R.id.lockScreenLayout)
         mainAppScroll = findViewById(R.id.mainAppScroll)
         pinInput = findViewById(R.id.pinInput)
@@ -73,67 +75,68 @@ class MainActivity : Activity() {
         lockSubtitle = findViewById(R.id.lockSubtitle)
 
         val prefs = getSharedPreferences(
-            "DukaanPrefs",
+            "SmartUdharPrefs",
             Context.MODE_PRIVATE
         )
 
-        val savedPin = prefs.getString("APP_PIN", "")
+        val savedHash = prefs.getString("APP_PIN_HASH", "")
+        val oldPin = prefs.getString("APP_PIN", "")
 
-        if (savedPin.isNullOrEmpty()) {
-            lockSubtitle.text = "नया 4-अंकों का पासवर्ड (PIN) बनाएं"
-            unlockButton.text = "पासवर्ड सेट करें"
+        if (savedHash.isNullOrEmpty() && oldPin.isNullOrEmpty()) {
+            lockSubtitle.text = "नया 4-अंकों का PIN बनाएं"
+            unlockButton.text = "PIN सेट करें"
+        } else {
+            lockSubtitle.text = "अपना 4-अंकों का PIN डालें"
+            unlockButton.text = "खाता खोलें"
         }
 
         unlockButton.setOnClickListener {
-
             val enteredPin = pinInput.text.toString().trim()
 
-            if (enteredPin.length != 4) {
-                Toast.makeText(
-                    this,
-                    "कृपया 4 अंकों का PIN डालें",
-                    Toast.LENGTH_SHORT
-                ).show()
+            if (!enteredPin.matches(Regex("\\d{4}"))) {
+                showMessage("कृपया 4 अंकों का PIN डालें")
                 return@setOnClickListener
             }
 
-            val currentSavedPin = prefs.getString("APP_PIN", "")
+            val currentHash = prefs.getString("APP_PIN_HASH", "")
+            val previousPin = prefs.getString("APP_PIN", "")
 
-            if (currentSavedPin.isNullOrEmpty()) {
+            if (currentHash.isNullOrEmpty() &&
+                previousPin.isNullOrEmpty()) {
 
                 prefs.edit()
-                    .putString("APP_PIN", enteredPin)
+                    .putString("APP_PIN_HASH", hashPin(enteredPin))
                     .apply()
 
-                Toast.makeText(
-                    this,
-                    "पासवर्ड सुरक्षित हो गया!",
-                    Toast.LENGTH_SHORT
-                ).show()
-
+                showMessage("PIN सुरक्षित हो गया")
                 openMainApp()
 
-            } else if (enteredPin == currentSavedPin) {
+            } else if (
+                (!currentHash.isNullOrEmpty() &&
+                    hashPin(enteredPin) == currentHash) ||
+                (!previousPin.isNullOrEmpty() &&
+                    enteredPin == previousPin)
+            ) {
+
+                // पुराने PIN को नए hash format में बदलें
+                if (currentHash.isNullOrEmpty()) {
+                    prefs.edit()
+                        .putString("APP_PIN_HASH", hashPin(enteredPin))
+                        .remove("APP_PIN")
+                        .apply()
+                }
 
                 openMainApp()
 
             } else {
-
                 pinInput.setText("")
-
-                Toast.makeText(
-                    this,
-                    "गलत पासवर्ड! दोबारा प्रयास करें",
-                    Toast.LENGTH_SHORT
-                ).show()
+                showMessage("गलत PIN")
             }
         }
 
-        // MAIN APP VIEWS
         nameInput = findViewById(R.id.customerName)
         phoneInput = findViewById(R.id.customerPhone)
         searchInput = findViewById(R.id.searchCustomer)
-
         amountInput = findViewById(R.id.amountInput)
         noteInput = findViewById(R.id.noteInput)
 
@@ -155,15 +158,9 @@ class MainActivity : Activity() {
         autoSmsCheckbox =
             findViewById(R.id.autoSmsCheckbox)
 
-        // BUTTONS
-        val addCustomer: Button =
-            findViewById(R.id.addCustomer)
-
-        val addUdhar: Button =
-            findViewById(R.id.addUdhar)
-
-        val addJama: Button =
-            findViewById(R.id.addJama)
+        val addCustomer: Button = findViewById(R.id.addCustomer)
+        val addUdhar: Button = findViewById(R.id.addUdhar)
+        val addJama: Button = findViewById(R.id.addJama)
 
         val whatsappReminder: Button =
             findViewById(R.id.whatsappReminder)
@@ -171,69 +168,45 @@ class MainActivity : Activity() {
         val sharePdfButton: Button =
             findViewById(R.id.sharePdfButton)
 
-        // LOAD CUSTOMERS
+        val voiceAlertButton: Button =
+            findViewById(R.id.btnVoiceAlert)
+
         loadCustomers("")
 
-        // ADD CUSTOMER
         addCustomer.setOnClickListener {
-
             val name = nameInput.text.toString().trim()
             val phone = phoneInput.text.toString().trim()
 
-            if (name.isEmpty() || phone.length != 10 ||
-                !phone.all { it.isDigit() }) {
+            if (name.isEmpty()) {
+                showMessage("ग्राहक का नाम भरें")
+                return@setOnClickListener
+            }
 
-                Toast.makeText(
-                    this,
-                    "सही नाम और 10 अंकों का मोबाइल नंबर भरें",
-                    Toast.LENGTH_SHORT
-                ).show()
-
+            if (!phone.matches(Regex("[6-9]\\d{9}"))) {
+                showMessage("सही 10 अंकों का मोबाइल नंबर भरें")
                 return@setOnClickListener
             }
 
             if (database.addCustomer(name, phone)) {
-
                 nameInput.setText("")
                 phoneInput.setText("")
 
                 selectCustomer(name, phone)
+                loadCustomers(searchInput.text.toString().trim())
 
-                loadCustomers(
-                    searchInput.text.toString().trim()
-                )
-
-                Toast.makeText(
-                    this,
-                    "ग्राहक जुड़ गया",
-                    Toast.LENGTH_SHORT
-                ).show()
-
+                showMessage("ग्राहक सुरक्षित हो गया")
             } else {
-
-                Toast.makeText(
-                    this,
-                    "यह नंबर पहले से जुड़ा है",
-                    Toast.LENGTH_SHORT
-                ).show()
+                showMessage("यह मोबाइल नंबर पहले से जुड़ा है")
             }
         }
 
-        // SEARCH CUSTOMER
         searchInput.addTextChangedListener(object : TextWatcher {
-
             override fun beforeTextChanged(
-                s: CharSequence?,
-                start: Int,
-                count: Int,
-                after: Int
+                s: CharSequence?, start: Int, count: Int, after: Int
             ) {}
 
             override fun onTextChanged(
-                s: CharSequence?,
-                start: Int,
-                before: Int,
-                count: Int
+                s: CharSequence?, start: Int, before: Int, count: Int
             ) {
                 loadCustomers(s.toString().trim())
             }
@@ -241,123 +214,65 @@ class MainActivity : Activity() {
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        // SELECT CUSTOMER
-        customerListView.setOnItemClickListener {
-                _, _, position, _ ->
-
+        customerListView.setOnItemClickListener { _, _, position, _ ->
             selectCustomer(
                 customerNameList[position],
                 customerPhoneList[position]
             )
         }
 
-        // ADD UDHAAR
         addUdhar.setOnClickListener {
             addEntry("UDHAR")
         }
 
-        // ADD JAMA
         addJama.setOnClickListener {
             addEntry("JAMA")
         }
 
-        // WHATSAPP REMINDER
         whatsappReminder.setOnClickListener {
+            sendWhatsAppReminder()
+        }
 
+        sharePdfButton.setOnClickListener {
             if (selectedPhone.isEmpty()) {
-
-                Toast.makeText(
-                    this,
-                    "पहले ग्राहक चुनें",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                return@setOnClickListener
-            }
-
-            val balance = String.format(
-                Locale.getDefault(),
-                "%.2f",
-                database.getBalance(selectedPhone)
-            )
-
-            val message =
-                "प्रिय ग्राहक $selectedName जी, Dukaan Khata Pro के अनुसार आपका कुल बकाया ₹$balance है। धन्यवाद!"
-
-            try {
-
-                val cleanPhone =
-                    selectedPhone.filter { it.isDigit() }
-
-                val whatsappPhone =
-                    if (cleanPhone.length == 10) {
-                        "91$cleanPhone"
-                    } else {
-                        cleanPhone
-                    }
-
-                val url =
-                    "https://wa.me/$whatsappPhone?text=${Uri.encode(message)}"
-
-                val intent = Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse(url)
-                )
-
-                startActivity(intent)
-
-            } catch (e: Exception) {
-
-                Toast.makeText(
-                    this,
-                    "WhatsApp नहीं खुल सका",
-                    Toast.LENGTH_SHORT
-                ).show()
+                showMessage("पहले ग्राहक चुनें")
+            } else {
+                generateAndSharePdf()
             }
         }
 
-        // SHARE PDF
-        sharePdfButton.setOnClickListener {
-
-            if (selectedPhone.isEmpty()) {
-
-                Toast.makeText(
-                    this,
-                    "पहले ग्राहक चुनें",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                return@setOnClickListener
-            }
-
-            generateAndSharePdf()
+        voiceAlertButton.setOnClickListener {
+            openPaymentNotificationSettings()
         }
     }
 
-    // OPEN MAIN APP
-    private fun openMainApp() {
+    private fun hashPin(pin: String): String {
+        val bytes = MessageDigest.getInstance("SHA-256")
+            .digest(pin.toByteArray(Charsets.UTF_8))
 
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
+
+    private fun showMessage(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun openMainApp() {
         lockScreenLayout.visibility = View.GONE
         mainAppScroll.visibility = View.VISIBLE
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            checkSelfPermission(Manifest.permission.SEND_SMS) !=
+            PackageManager.PERMISSION_GRANTED) {
 
-            if (checkSelfPermission(
-                    Manifest.permission.SEND_SMS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-
-                requestPermissions(
-                    arrayOf(Manifest.permission.SEND_SMS),
-                    101
-                )
-            }
+            requestPermissions(
+                arrayOf(Manifest.permission.SEND_SMS),
+                smsPermissionCode
+            )
         }
     }
 
-    // SELECT CUSTOMER
     private fun selectCustomer(name: String, phone: String) {
-
         selectedName = name
         selectedPhone = phone
 
@@ -369,9 +284,7 @@ class MainActivity : Activity() {
         updateBalanceAndHistory()
     }
 
-    // LOAD CUSTOMERS
     private fun loadCustomers(query: String) {
-
         customerDisplayList.clear()
         customerPhoneList.clear()
         customerNameList.clear()
@@ -380,54 +293,50 @@ class MainActivity : Activity() {
 
         val cursor = database.getCustomers()
 
-        if (cursor.moveToFirst()) {
-
-            do {
-
-                val name = cursor.getString(
-                    cursor.getColumnIndexOrThrow("name")
-                )
-
-                val phone = cursor.getString(
-                    cursor.getColumnIndexOrThrow("phone")
-                )
-
-                val balance = database.getBalance(phone)
-
-                totalMarket += balance
-
-                if (
-                    query.isEmpty() ||
-                    name.contains(query, ignoreCase = true) ||
-                    phone.contains(query)
-                ) {
-
-                    val formattedBal = String.format(
-                        Locale.getDefault(),
-                        "%.2f",
-                        balance
+        try {
+            if (cursor.moveToFirst()) {
+                do {
+                    val name = cursor.getString(
+                        cursor.getColumnIndexOrThrow("name")
                     )
 
-                    customerDisplayList.add(
-                        "👤 $name ($phone)\n    कुल बाकी: ₹$formattedBal"
+                    val phone = cursor.getString(
+                        cursor.getColumnIndexOrThrow("phone")
                     )
 
-                    customerNameList.add(name)
-                    customerPhoneList.add(phone)
-                }
+                    val balance = database.getBalance(phone)
+                    totalMarket += balance
 
-            } while (cursor.moveToNext())
+                    if (query.isEmpty() ||
+                        name.contains(query, ignoreCase = true) ||
+                        phone.contains(query)) {
+
+                        customerDisplayList.add(
+                            "👤 $name ($phone)\nकुल बाकी: ₹" +
+                                String.format(
+                                    Locale.getDefault(),
+                                    "%.2f",
+                                    balance
+                                )
+                        )
+
+                        customerNameList.add(name)
+                        customerPhoneList.add(phone)
+                    }
+
+                } while (cursor.moveToNext())
+            }
+        } finally {
+            cursor.close()
         }
 
-        cursor.close()
-
         totalMarketBalance.text =
-            "बाज़ार में कुल उधार: ₹" +
-                    String.format(
-                        Locale.getDefault(),
-                        "%.2f",
-                        totalMarket
-                    )
+            "बाज़ार में कुल बाकी: ₹" +
+                String.format(
+                    Locale.getDefault(),
+                    "%.2f",
+                    totalMarket
+                )
 
         customerListView.adapter = ArrayAdapter(
             this,
@@ -436,51 +345,27 @@ class MainActivity : Activity() {
         )
     }
 
-    // ADD TRANSACTION
     private fun addEntry(type: String) {
-
         if (selectedPhone.isEmpty()) {
-
-            Toast.makeText(
-                this,
-                "पहले ग्राहक चुनें",
-                Toast.LENGTH_SHORT
-            ).show()
-
+            showMessage("पहले ग्राहक चुनें")
             return
         }
 
-        val amountText =
-            amountInput.text.toString().trim()
+        val amount = amountInput.text.toString()
+            .trim()
+            .toDoubleOrNull()
 
-        val note =
-            noteInput.text.toString().trim()
+        val note = noteInput.text.toString().trim()
 
-        val amount =
-            amountText.toDoubleOrNull()
-
-        if (amount == null || amount <= 0) {
-
-            Toast.makeText(
-                this,
-                "सही रकम दर्ज करें",
-                Toast.LENGTH_SHORT
-            ).show()
-
+        if (amount == null || amount <= 0 ||
+            amount.isNaN() || amount.isInfinite()) {
+            showMessage("सही रकम दर्ज करें")
             return
         }
 
-        if (
-            type == "JAMA" &&
-            amount > database.getBalance(selectedPhone)
-        ) {
-
-            Toast.makeText(
-                this,
-                "जमा रकम कुल बाकी से अधिक है",
-                Toast.LENGTH_SHORT
-            ).show()
-
+        if (type == "JAMA" &&
+            amount > database.getBalance(selectedPhone)) {
+            showMessage("जमा रकम कुल बाकी से अधिक है")
             return
         }
 
@@ -497,251 +382,125 @@ class MainActivity : Activity() {
             note
         )
 
-        if (saved) {
+        if (!saved) {
+            showMessage("लेन-देन सेव नहीं हुआ")
+            return
+        }
 
-            amountInput.setText("")
-            noteInput.setText("")
+        amountInput.setText("")
+        noteInput.setText("")
 
-            updateBalanceAndHistory()
+        updateBalanceAndHistory()
+        loadCustomers(searchInput.text.toString().trim())
 
-            loadCustomers(
-                searchInput.text.toString().trim()
-            )
+        val newBalance = database.getBalance(selectedPhone)
 
-            val newBalance = String.format(
-                Locale.getDefault(),
-                "%.2f",
-                database.getBalance(selectedPhone)
-            )
+        val actionText = if (type == "UDHAR") {
+            "नया उधार जोड़ा गया"
+        } else {
+            "रकम जमा की गई"
+        }
 
-            val actionText =
-                if (type == "UDHAR") {
-                    "उधार दर्ज हुआ"
-                } else {
-                    "जमा प्राप्त हुआ"
-                }
+        showMessage("$actionText। बाकी ₹$newBalance")
 
-            Toast.makeText(
-                this,
-                "$actionText!",
-                Toast.LENGTH_SHORT
-            ).show()
+        if (autoSmsCheckbox.isChecked) {
+            val smsMessage =
+                "प्रिय ग्राहक,\n" +
+                "$selectedName जी, आपके खाते में ₹$amount की " +
+                "एंट्री हुई है।\n" +
+                "$actionText\n" +
+                "दिनांक: $date\n" +
+                "कुल बाकी: ₹" +
+                String.format(Locale.getDefault(), "%.2f", newBalance) +
+                "\nSmart Udhar Khata"
 
-            // AUTO SMS
-            if (autoSmsCheckbox.isChecked) {
-
-                val smsMessage =
-                    "प्रिय ग्राहक $selectedName जी, Dukaan Khata Pro में ₹$amount की एंट्री हुई है। $actionText ($date)। आपका कुल बाकी ₹$newBalance है। धन्यवाद!"
-
-                sendFreeSmsAlert(
-                    selectedPhone,
-                    smsMessage
-                )
-            }
+            sendFreeSmsAlert(selectedPhone, smsMessage)
         }
     }
 
-    // SEND SMS
-    private fun sendFreeSmsAlert(
-        phone: String,
-        message: String
-    ) {
+    private fun sendFreeSmsAlert(phone: String, message: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            checkSelfPermission(Manifest.permission.SEND_SMS) !=
+            PackageManager.PERMISSION_GRANTED) {
+
+            showMessage("SMS अनुमति नहीं मिली। फोन Settings में अनुमति दें।")
+            return
+        }
 
         try {
-
-            if (
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-                checkSelfPermission(
-                    Manifest.permission.SEND_SMS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-
-                Toast.makeText(
-                    this,
-                    "SMS भेजने की अनुमति दें",
-                    Toast.LENGTH_SHORT
-                ).show()
-
-                return
+            val smsManager = if (Build.VERSION.SDK_INT >= 31) {
+                getSystemService(SmsManager::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                SmsManager.getDefault()
             }
 
-            val smsManager = SmsManager.getDefault()
+            val parts = smsManager.divideMessage(message)
 
-            smsManager.sendTextMessage(
-                phone,
-                null,
-                message,
-                null,
-                null
-            )
+            if (parts.size > 1) {
+                smsManager.sendMultipartTextMessage(
+                    phone, null, parts, null, null
+                )
+            } else {
+                smsManager.sendTextMessage(
+                    phone, null, message, null, null
+                )
+            }
 
-            Toast.makeText(
-                this,
-                "ग्राहक को SMS भेज दिया गया",
-                Toast.LENGTH_SHORT
-            ).show()
+            showMessage("SMS भेजने का अनुरोध किया गया")
 
         } catch (e: Exception) {
-
-            Toast.makeText(
-                this,
-                "SMS नहीं जा सका। SIM या बैलेंस जांचें",
-                Toast.LENGTH_SHORT
-            ).show()
+            showMessage("SMS नहीं भेजा जा सका। SIM और अनुमति जाँचें।")
         }
     }
 
-    // UPDATE BALANCE AND HISTORY
-    private fun updateBalanceAndHistory() {
+    private fun sendWhatsAppReminder() {
+        if (selectedPhone.isEmpty()) {
+            showMessage("पहले ग्राहक चुनें")
+            return
+        }
 
-        val balance =
+        val balance = String.format(
+            Locale.getDefault(),
+            "%.2f",
             database.getBalance(selectedPhone)
+        )
+
+        val message =
+            "प्रिय ग्राहक,\n" +
+            "$selectedName जी, Smart Udhar Khata के अनुसार " +
+            "आपका कुल बकाया ₹$balance है।\n" +
+            "धन्यवाद।"
+
+        val cleanPhone = selectedPhone.filter { it.isDigit() }
+        val whatsappPhone = "91$cleanPhone"
+
+        try {
+            val url = "https://wa.me/$whatsappPhone?text=${Uri.encode(message)}"
+
+            startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            )
+        } catch (e: Exception) {
+            showMessage("WhatsApp लिंक नहीं खुल सका")
+        }
+    }
+
+    private fun updateBalanceAndHistory() {
+        if (selectedPhone.isEmpty()) return
+
+        val balance = database.getBalance(selectedPhone)
 
         balanceText.text =
             "कुल बाकी: ₹" +
-                    String.format(
-                        Locale.getDefault(),
-                        "%.2f",
-                        balance
-                    )
+                String.format(Locale.getDefault(), "%.2f", balance)
 
         val historyList = ArrayList<String>()
-
-        val cursor =
-            database.getTransactions(selectedPhone)
-
-        if (cursor.moveToFirst()) {
-
-            do {
-
-                val type = cursor.getString(
-                    cursor.getColumnIndexOrThrow("type")
-                )
-
-                val amount = cursor.getDouble(
-                    cursor.getColumnIndexOrThrow("amount")
-                )
-
-                val date = cursor.getString(
-                    cursor.getColumnIndexOrThrow("date")
-                ) ?: ""
-
-                val note = cursor.getString(
-                    cursor.getColumnIndexOrThrow("note")
-                ) ?: ""
-
-                val label =
-                    if (type == "UDHAR") {
-                        "🔴 उधार (+)"
-                    } else {
-                        "🟢 जमा (-)"
-                    }
-
-                val noteText =
-                    if (note.isNotEmpty()) {
-                        "\nनोट: $note"
-                    } else {
-                        ""
-                    }
-
-                historyList.add(
-                    "$label : ₹$amount  |  $date$noteText"
-                )
-
-            } while (cursor.moveToNext())
-        }
-
-        cursor.close()
-
-        transactionListView.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_list_item_1,
-            historyList
-        )
-    }
-
-    // GENERATE AND SHARE PDF
-    private fun generateAndSharePdf() {
+        val cursor = database.getTransactions(selectedPhone)
 
         try {
-
-            val pdfDocument = PdfDocument()
-
-            val pageInfo =
-                PdfDocument.PageInfo.Builder(
-                    595,
-                    842,
-                    1
-                ).create()
-
-            val page =
-                pdfDocument.startPage(pageInfo)
-
-            val canvas = page.canvas
-            val paint = Paint()
-
-            paint.textSize = 20f
-            paint.isFakeBoldText = true
-
-            canvas.drawText(
-                "Dukaan Khata Pro - ग्राहक खाता विवरण",
-                40f,
-                50f,
-                paint
-            )
-
-            paint.textSize = 14f
-            paint.isFakeBoldText = false
-
-            canvas.drawText(
-                "प्रिय ग्राहक: $selectedName",
-                40f,
-                85f,
-                paint
-            )
-
-            canvas.drawText(
-                "मोबाइल नंबर: $selectedPhone",
-                40f,
-                105f,
-                paint
-            )
-
-            val balance = String.format(
-                Locale.getDefault(),
-                "%.2f",
-                database.getBalance(selectedPhone)
-            )
-
-            paint.isFakeBoldText = true
-
-            canvas.drawText(
-                "कुल बाकी राशि: ₹$balance",
-                40f,
-                130f,
-                paint
-            )
-
-            canvas.drawLine(
-                40f,
-                145f,
-                550f,
-                145f,
-                paint
-            )
-
-            paint.isFakeBoldText = false
-            paint.textSize = 12f
-
-            var yPos = 170f
-
-            val cursor =
-                database.getTransactions(selectedPhone)
-
             if (cursor.moveToFirst()) {
-
                 do {
-
                     val type = cursor.getString(
                         cursor.getColumnIndexOrThrow("type")
                     )
@@ -758,12 +517,203 @@ class MainActivity : Activity() {
                         cursor.getColumnIndexOrThrow("note")
                     ) ?: ""
 
-                    val label =
-                        if (type == "UDHAR") {
-                            "उधार (+)"
-                        } else {
-                            "जमा (-)"
+                    val label = if (type == "UDHAR") {
+                        "🔴 उधार (+)"
+                    } else {
+                        "🟢 जमा (-)"
+                    }
+
+                    historyList.add(
+                        "$label ₹$amount | $date" +
+                            if (note.isNotEmpty()) "\nनोट: $note" else ""
+                    )
+
+                } while (cursor.moveToNext())
+            }
+        } finally {
+            cursor.close()
+        }
+
+        transactionListView.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_list_item_1,
+            historyList
+        )
+    }
+
+    private fun openPaymentNotificationSettings() {
+        try {
+            startActivity(
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+            )
+
+            showMessage(
+                "अगले चरण में UPI भुगतान की आवाज़ वाली Service जोड़ेंगे"
+            )
+        } catch (e: Exception) {
+            showMessage("Notification Access सेटिंग नहीं खुल सकी")
+        }
+    }
+
+    private fun generateAndSharePdf() {
+        val pdf = PdfDocument()
+
+        try {
+            val pageWidth = 595
+            val pageHeight = 842
+            val margin = 40f
+            var pageNumber = 1
+            var page: PdfDocument.Page
+            var canvas: android.graphics.Canvas
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+            fun startNewPage(): PdfDocument.Page {
+                val info = PdfDocument.PageInfo.Builder(
+                    pageWidth, pageHeight, pageNumber++
+                ).create()
+
+                return pdf.startPage(info)
+            }
+
+            page = startNewPage()
+            canvas = page.canvas
+
+            paint.textSize = 19f
+            paint.isFakeBoldText = true
+            canvas.drawText(
+                "Smart Udhar Khata - ग्राहक खाता",
+                margin, 50f, paint
+            )
+
+            paint.textSize = 13f
+            paint.isFakeBoldText = false
+
+            canvas.drawText(
+                "प्रिय ग्राहक, $selectedName",
+                margin, 85f, paint
+            )
+
+            canvas.drawText(
+                "मोबाइल: $selectedPhone",
+                margin, 108f, paint
+            )
+
+            val balance = String.format(
+                Locale.getDefault(),
+                "%.2f",
+                database.getBalance(selectedPhone)
+            )
+
+            paint.isFakeBoldText = true
+            canvas.drawText(
+                "कुल बाकी: Rs. $balance",
+                margin, 135f, paint
+            )
+
+            canvas.drawLine(
+                margin, 150f, pageWidth - margin, 150f, paint
+            )
+
+            paint.isFakeBoldText = false
+            paint.textSize = 11f
+
+            var y = 175f
+
+            val cursor = database.getTransactions(selectedPhone)
+
+            try {
+                if (cursor.moveToFirst()) {
+                    do {
+                        if (y > pageHeight - 55f) {
+                            pdf.finishPage(page)
+                            page = startNewPage()
+                            canvas = page.canvas
+                            y = 50f
                         }
 
-                    canvas.drawText(
-                        "$date | $label 
+                        val type = cursor.getString(
+                            cursor.getColumnIndexOrThrow("type")
+                        )
+
+                        val amount = cursor.getDouble(
+                            cursor.getColumnIndexOrThrow("amount")
+                        )
+
+                        val date = cursor.getString(
+                            cursor.getColumnIndexOrThrow("date")
+                        ) ?: ""
+
+                        val note = cursor.getString(
+                            cursor.getColumnIndexOrThrow("note")
+                        ) ?: ""
+
+                        val label = if (type == "UDHAR") {
+                            "UDHAR (+)"
+                        } else {
+                            "JAMA (-)"
+                        }
+
+                        canvas.drawText(
+                            "$date | $label | Rs. $amount",
+                            margin, y, paint
+                        )
+                        y += 18f
+
+                        if (note.isNotEmpty()) {
+                            canvas.drawText(
+                                "Note: $note",
+                                margin + 10f, y, paint
+                            )
+                            y += 18f
+                        }
+
+                    } while (cursor.moveToNext())
+                }
+            } finally {
+                cursor.close()
+            }
+
+            pdf.finishPage(page)
+
+            val folder = getExternalFilesDir(
+                Environment.DIRECTORY_DOCUMENTS
+            ) ?: filesDir
+
+            if (!folder.exists()) folder.mkdirs()
+
+            val file = File(
+                folder,
+                "SmartKhata_${selectedPhone}.pdf"
+            )
+
+            FileOutputStream(file).use {
+                pdf.writeTo(it)
+            }
+
+            val uri = FileProvider.getUriForFile(
+                this,
+                "$packageName.provider",
+                file
+            )
+
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(
+                    Intent.EXTRA_SUBJECT,
+                    "Smart Udhar Khata - $selectedName"
+                )
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+
+            startActivity(
+                Intent.createChooser(shareIntent, "PDF शेयर करें")
+            )
+
+        } catch (e: Exception) {
+            showMessage("PDF बनाने या शेयर करने में समस्या: ${e.message}")
+        } finally {
+            pdf.close()
+        }
+    }
+}
