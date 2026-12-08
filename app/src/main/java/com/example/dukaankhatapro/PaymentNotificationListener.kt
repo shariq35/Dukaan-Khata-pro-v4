@@ -1,3 +1,4 @@
+
 package com.example.dukaankhatapro
 
 import android.app.Notification
@@ -9,7 +10,7 @@ import java.util.Locale
 
 class PaymentNotificationListener : NotificationListenerService() {
 
-    private lateinit var tts: TextToSpeech
+    private var tts: TextToSpeech? = null
     private var ttsReady = false
 
     private var lastMessage = ""
@@ -27,13 +28,19 @@ class PaymentNotificationListener : NotificationListenerService() {
         super.onCreate()
 
         tts = TextToSpeech(this) { status ->
+
             if (status == TextToSpeech.SUCCESS) {
-                val result = tts.setLanguage(Locale("hi", "IN"))
-                ttsReady = result != TextToSpeech.LANG_MISSING_DATA &&
+
+                val result = tts?.setLanguage(
+                    Locale("hi", "IN")
+                )
+
+                ttsReady =
+                    result != TextToSpeech.LANG_MISSING_DATA &&
                     result != TextToSpeech.LANG_NOT_SUPPORTED
 
                 if (ttsReady) {
-                    tts.setSpeechRate(0.9f)
+                    tts?.setSpeechRate(0.9f)
                 }
             }
         }
@@ -42,6 +49,7 @@ class PaymentNotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(
         sbn: StatusBarNotification
     ) {
+
         if (sbn.packageName !in paymentApps) return
 
         val extras = sbn.notification.extras
@@ -56,68 +64,96 @@ class PaymentNotificationListener : NotificationListenerService() {
             ?: extras.getCharSequence(
                 Notification.EXTRA_TEXT
             )?.toString()
-            ?: ""
+            ?: return
 
         val fullText = "$title $message"
-
         val lowerText = fullText.lowercase(Locale.ROOT)
 
-        // Ignore money sent / debit notifications
+        // Ignore outgoing payments
         val debitWords = listOf(
-            "debited", "sent", "paid",
-            "withdrawn", "भेजे", "भेजा",
-            "कटे", "निकाले"
+            "debited",
+            "sent",
+            "paid",
+            "payment sent",
+            "money sent",
+            "withdrawn",
+            "भेजे",
+            "भेजा",
+            "कटे",
+            "निकाले",
+            "भुगतान किया"
         )
 
-        if (debitWords.any { lowerText.contains(it) }) return
+        if (debitWords.any {
+                lowerText.contains(it)
+            }) return
 
-        // Only accept incoming payment messages
+        // Incoming payment keywords
         val creditWords = listOf(
-            "credited", "received",
-            "payment received", "money received",
-            "जमा", "प्राप्त", "मिले",
-            "आया", "आए"
+            "credited",
+            "received",
+            "payment received",
+            "money received",
+            "received from",
+            "जमा",
+            "प्राप्त",
+            "मिले",
+            "आया",
+            "आए"
         )
 
-        if (!creditWords.any { lowerText.contains(it) }) return
+        if (!creditWords.any {
+                lowerText.contains(it)
+            }) return
 
-        // Find amount
+        // Extract payment amount
         val amountRegex = Regex(
-            """(?:₹|INR|Rs\.?)\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)""",
+            """(?:₹|INR|Rs\.?)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)""",
             RegexOption.IGNORE_CASE
         )
 
         val amount = amountRegex.find(fullText)
-            ?.groupValues?.get(1) ?: return
+            ?.groupValues
+            ?.get(1)
+            ?: return
 
         val now = SystemClock.elapsedRealtime()
-        val uniqueMessage = "${sbn.packageName}:$amount:$fullText"
 
-        // Prevent duplicate voice alerts
-        if (uniqueMessage == lastMessage &&
+        // Duplicate notification protection
+        val uniqueMessage =
+            "${sbn.packageName}:${sbn.key}:$fullText"
+
+        if (
+            uniqueMessage == lastMessage &&
             now - lastSpokenTime < 30000L
         ) return
 
         lastMessage = uniqueMessage
         lastSpokenTime = now
 
+        // Speak payment amount
         if (ttsReady) {
-            val speech = "आपका पेमेंट $amount रुपये प्राप्त हुआ।"
 
-            tts.speak(
+            val speech =
+                "आपके खाते में $amount रुपये प्राप्त हुए।"
+
+            tts?.speak(
                 speech,
                 TextToSpeech.QUEUE_FLUSH,
                 null,
-                "payment_voice"
+                "smart_udhar_payment_voice"
             )
         }
     }
 
     override fun onDestroy() {
-        if (::tts.isInitialized) {
-            tts.stop()
-            tts.shutdown()
-        }
+
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
+
+        ttsReady = false
+
         super.onDestroy()
     }
 }
