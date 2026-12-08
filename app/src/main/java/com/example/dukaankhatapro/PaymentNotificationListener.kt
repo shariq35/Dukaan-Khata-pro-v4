@@ -10,6 +10,7 @@ class PaymentNotificationListener : NotificationListenerService() {
 
     private var textToSpeech: TextToSpeech? = null
     private var ttsReady = false
+    private var lastAlertTime = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -28,8 +29,6 @@ class PaymentNotificationListener : NotificationListenerService() {
 
         if (sbn == null) return
 
-        val packageName = sbn.packageName.lowercase(Locale.ROOT)
-
         val paymentApps = listOf(
             "com.google.android.apps.nbu.paisa.user",
             "com.phonepe.app",
@@ -37,7 +36,7 @@ class PaymentNotificationListener : NotificationListenerService() {
             "in.org.npci.upiapp"
         )
 
-        if (packageName !in paymentApps) return
+        if (sbn.packageName !in paymentApps) return
 
         val extras = sbn.notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
@@ -56,6 +55,10 @@ class PaymentNotificationListener : NotificationListenerService() {
 
         if (paymentKeywords.none { combinedText.contains(it) }) return
 
+        val currentTime = System.currentTimeMillis()
+        if (currentTime - lastAlertTime < 10000) return
+
+        lastAlertTime = currentTime
         speakPaymentAlert()
     }
 
