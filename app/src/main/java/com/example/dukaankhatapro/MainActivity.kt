@@ -74,7 +74,7 @@ class MainActivity : Activity() {
         lockSubtitle = findViewById(R.id.lockSubtitle)
 
         val prefs = getSharedPreferences(
-            "SmartUdharPrefs",
+            "DukaanPrefs",
             Context.MODE_PRIVATE
         )
 
