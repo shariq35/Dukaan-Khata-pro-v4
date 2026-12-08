@@ -1,4 +1,3 @@
-
 package com.example.dukaankhatapro;
 
 import android.content.ContentValues;
