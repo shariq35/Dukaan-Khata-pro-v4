@@ -5,6 +5,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.speech.tts.TextToSpeech
 import java.util.Locale
+import java.util.regex.Pattern
 
 class PaymentNotificationListener : NotificationListenerService() {
 
@@ -14,7 +15,6 @@ class PaymentNotificationListener : NotificationListenerService() {
 
     override fun onCreate() {
         super.onCreate()
-
         textToSpeech = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 val result = textToSpeech?.setLanguage(Locale("hi", "IN"))
@@ -26,14 +26,17 @@ class PaymentNotificationListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         super.onNotificationPosted(sbn)
-
         if (sbn == null) return
 
+        // प्रमुख UPI ऐप्स के पैकेज नाम
         val paymentApps = listOf(
-            "com.google.android.apps.nbu.paisa.user",
-            "com.phonepe.app",
-            "net.one97.paytm",
-            "in.org.npci.upiapp"
+            "com.google.android.apps.nbu.paisa.user", // Google Pay
+            "com.phonepe.app",                        // PhonePe
+            "net.one97.paytm",                        // Paytm
+            "in.org.npci.upiapp",                     // BHIM
+            "com.phonepe.app.business",               // PhonePe Business
+            "com.paytm.business",                     // Paytm for Business
+            "com.google.android.apps.nbu.paisa.merchant" // GPay for Business
         )
 
         if (sbn.packageName !in paymentApps) return
@@ -44,6 +47,7 @@ class PaymentNotificationListener : NotificationListenerService() {
 
         val combinedText = "$title $message".lowercase(Locale.ROOT)
 
+        // पेमेंट आने की पहचान करने वाले शब्द
         val paymentKeywords = listOf(
             "received",
             "credited",
@@ -55,28 +59,43 @@ class PaymentNotificationListener : NotificationListenerService() {
 
         if (paymentKeywords.none { combinedText.contains(it) }) return
 
+        // 10 सेकंड के अंदर दोबारा वही अलर्ट न बोले
         val currentTime = System.currentTimeMillis()
         if (currentTime - lastAlertTime < 10000) return
-
         lastAlertTime = currentTime
-        speakPaymentAlert()
+
+        // नोटिफिकेशन से रुपये (Amount) निकालना
+        val amount = extractAmount("$title $message")
+
+        // हिंदी में बोलने वाला मैसेज
+        val speechText = if (amount != null) {
+            "Smart Udhar Khata में $amount रुपये प्राप्त हुए"
+        } else {
+            "Smart Udhar Khata में नया पेमेंट प्राप्त हुआ"
+        }
+
+        speakOut(speechText)
     }
 
-    private fun speakPaymentAlert() {
-        if (!ttsReady) return
+    // ₹ या Rs के आगे लिखे नंबर को निकालने का फंक्शन
+    private fun extractAmount(text: String): String? {
+        val pattern = Pattern.compile("(?:₹|rs\\.?|inr)\\s*([0-9,]+(?:\\.[0-9]{1,2})?)", Pattern.CASE_INSENSITIVE)
+        val matcher = pattern.matcher(text)
+        if (matcher.find()) {
+            return matcher.group(1)?.replace(",", "")
+        }
+        return null
+    }
 
-        textToSpeech?.speak(
-            "प्रिय दुकानदार, आपके खाते में भुगतान प्राप्त हुआ है।",
-            TextToSpeech.QUEUE_FLUSH,
-            null,
-            "upi_payment_alert"
-        )
+    private fun speakOut(text: String) {
+        if (ttsReady && textToSpeech != null) {
+            textToSpeech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "UPI_PAYMENT_ALERT")
+        }
     }
 
     override fun onDestroy() {
         textToSpeech?.stop()
         textToSpeech?.shutdown()
-        textToSpeech = null
         super.onDestroy()
     }
 }
