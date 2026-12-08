@@ -153,20 +153,37 @@ class MainActivity : Activity() {
         addJama.setOnClickListener { addEntry("JAMA") }
 
         whatsappReminder.setOnClickListener {
-            if (selectedPhone.isEmpty()) return@setOnClickListener
-            val balance = String.format(Locale.getDefault(), "%.2f", database.getBalance(selectedPhone))
-            val message = "नमस्ते $selectedName जी, Dukaan Khata Pro के अनुसार आपका कुल बकाया ₹$balance है। कृपया जल्द भुगतान करें। धन्यवाद!"
+    if (selectedPhone.isEmpty()) {
+        Toast.makeText(this, "पहले ग्राहक चुनें", Toast.LENGTH_SHORT).show()
+        return@setOnClickListener
+    }
 
-            try {
-                val cleanPhone = if (selectedPhone.length == 10) "91$selectedPhone" else selectedPhone
-                val url = "https://whatsapp.com" + URLEncoder.encode(message, "UTF-8")
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-            } catch (e: Exception) {
-                Toast.makeText(this, "WhatsApp नहीं मिला", Toast.LENGTH_SHORT).show()
-            }
+    val balance = String.format(
+        Locale.getDefault(),
+        "%.2f",
+        database.getBalance(selectedPhone)
+    )
+
+    val message = "नमस्ते $selectedName जी, Dukaan Khata Pro के अनुसार आपका कुल बकाया ₹$balance है। धन्यवाद!"
+
+    try {
+        val cleanPhone = selectedPhone.filter { it.isDigit() }
+        val whatsappPhone = if (cleanPhone.length == 10) {
+            "91$cleanPhone"
+        } else {
+            cleanPhone
         }
 
-        callCustomerButton.setOnClickListener {
+        val url = "https://wa.me/$whatsappPhone?text=${Uri.encode(message)}"
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        startActivity(intent)
+
+    } catch (e: Exception) {
+        Toast.makeText(this, "WhatsApp नहीं खुल सका", Toast.LENGTH_SHORT).show()
+    }
+}
+
+               callCustomerButton.setOnClickListener {
             if (selectedPhone.isEmpty()) return@setOnClickListener
             val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$selectedPhone"))
             startActivity(intent)
