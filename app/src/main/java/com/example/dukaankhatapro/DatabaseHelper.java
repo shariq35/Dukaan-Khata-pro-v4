@@ -1,3 +1,4 @@
+
 package com.example.dukaankhatapro;
 
 import android.content.ContentValues;
@@ -9,7 +10,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "dukaan_khata.db";
-    private static final int DB_VERSION = 2;
+    private static final int DB_VERSION = 3;
 
     public DatabaseHelper(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
@@ -36,6 +37,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             "id INTEGER PRIMARY KEY AUTOINCREMENT," +
             "customer_id TEXT NOT NULL," +
             "customer_phone TEXT NOT NULL DEFAULT ''," +
+            "customer_name TEXT NOT NULL DEFAULT ''," +
             "type TEXT NOT NULL," +
             "amount REAL NOT NULL," +
             "date TEXT," +
@@ -53,12 +55,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
             try {
 
-                // पुरानी ग्राहक टेबल सुरक्षित रखें
                 db.execSQL(
                     "ALTER TABLE customers RENAME TO customers_old"
                 );
 
-                // नई ग्राहक टेबल
                 db.execSQL(
                     "CREATE TABLE customers (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT," +
@@ -66,44 +66,59 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     "phone TEXT)"
                 );
 
-                // पुराने ग्राहक वापस जोड़ें
                 db.execSQL(
                     "INSERT INTO customers (id, name, phone) " +
                     "SELECT id, name, phone FROM customers_old"
                 );
 
-                // खाली नंबर वाले ग्राहक भी जुड़ सकेंगे
                 db.execSQL(
                     "CREATE UNIQUE INDEX idx_customer_phone " +
                     "ON customers(phone) " +
                     "WHERE phone IS NOT NULL AND phone != ''"
                 );
 
-                // पुराने लेन-देन में ग्राहक ID जोड़ें
                 db.execSQL(
                     "ALTER TABLE transactions " +
                     "ADD COLUMN customer_id TEXT"
                 );
 
-                // पुराने नंबर से ग्राहक की ID पहचानें
                 db.execSQL(
                     "UPDATE transactions SET customer_id = (" +
                     "SELECT CAST(customers.id AS TEXT) " +
                     "FROM customers " +
-                    "WHERE customers.phone = transactions.customer_phone" +
-                    ")"
+                    "WHERE customers.phone = transactions.customer_phone)"
                 );
 
-                // जिनका मिलान नहीं हुआ, उनके लिए पुराना नंबर रखें
                 db.execSQL(
-                    "UPDATE transactions " +
-                    "SET customer_id = customer_phone " +
+                    "UPDATE transactions SET customer_id = customer_phone " +
                     "WHERE customer_id IS NULL"
                 );
 
-                // पुरानी ग्राहक टेबल हटाएँ
+                db.execSQL("DROP TABLE customers_old");
+
+                db.setTransactionSuccessful();
+
+            } finally {
+                db.endTransaction();
+            }
+        }
+
+        if (oldVersion < 3) {
+
+            db.beginTransaction();
+
+            try {
+
                 db.execSQL(
-                    "DROP TABLE customers_old"
+                    "ALTER TABLE transactions " +
+                    "ADD COLUMN customer_name TEXT NOT NULL DEFAULT ''"
+                );
+
+                db.execSQL(
+                    "UPDATE transactions SET customer_name = (" +
+                    "SELECT name FROM customers " +
+                    "WHERE CAST(customers.id AS TEXT) = transactions.customer_id) " +
+                    "WHERE customer_name = ''"
                 );
 
                 db.setTransactionSuccessful();
@@ -114,23 +129,43 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
-    // ग्राहक जोड़ना और उसकी अलग ID प्राप्त करना
+    // ग्राहक जोड़ना
     public long addCustomerWithId(String name, String phone) {
 
         SQLiteDatabase db = getWritableDatabase();
 
         ContentValues values = new ContentValues();
-
         values.put("name", name);
         values.put("phone", phone == null ? "" : phone);
 
         return db.insert("customers", null, values);
     }
 
-    // पुराने कोड के लिए सुविधा
     public boolean addCustomer(String name, String phone) {
-
         return addCustomerWithId(name, phone) != -1;
+    }
+
+    // ग्राहक का नाम प्राप्त करना
+    public String getCustomerName(String customerId) {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        Cursor cursor = db.rawQuery(
+            "SELECT name FROM customers WHERE id=?",
+            new String[]{customerId}
+        );
+
+        String name = "";
+
+        try {
+            if (cursor.moveToFirst()) {
+                name = cursor.getString(0);
+            }
+        } finally {
+            cursor.close();
+        }
+
+        return name;
     }
 
     // नया लेन-देन जोड़ना
@@ -149,13 +184,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         SQLiteDatabase db = getWritableDatabase();
 
+        String customerName = getCustomerName(customerId);
+
         ContentValues values = new ContentValues();
 
         values.put("customer_id", customerId);
-
-        // पुराने डेटाबेस के अनिवार्य कॉलम के लिए
         values.put("customer_phone", "");
-
+        values.put("customer_name", customerName);
         values.put("type", type);
         values.put("amount", amount);
         values.put("date", date);
@@ -176,7 +211,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             "COALESCE(SUM(CASE WHEN type='JAMA' " +
             "THEN amount ELSE 0 END),0) " +
             "FROM transactions WHERE customer_id=?",
-
             new String[]{customerId}
         );
 
@@ -193,7 +227,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return balance;
     }
 
-    // ग्राहक की पूरी लेन-देन हिस्ट्री
+    // ग्राहक की पूरी हिस्ट्री
     public Cursor getTransactions(String customerId) {
 
         SQLiteDatabase db = getReadableDatabase();
@@ -201,7 +235,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.rawQuery(
             "SELECT * FROM transactions " +
             "WHERE customer_id=? ORDER BY id DESC",
-
             new String[]{customerId}
         );
     }
@@ -214,6 +247,42 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.rawQuery(
             "SELECT * FROM customers ORDER BY name ASC",
             null
+        );
+    }
+
+    // केवल ग्राहक हटाएं, हिस्ट्री सुरक्षित रखें
+    public void deleteCustomerOnly(int customerId) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        db.delete(
+            "customers",
+            "id=?",
+            new String[]{String.valueOf(customerId)}
+        );
+    }
+
+    // किसी एक ट्रांजैक्शन को हटाएं
+    public void deleteTransaction(int transactionId) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        db.delete(
+            "transactions",
+            "id=?",
+            new String[]{String.valueOf(transactionId)}
+        );
+    }
+
+    // किसी ग्राहक की पूरी हिस्ट्री हटाएं
+    public void deleteCustomerHistory(String customerId) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        db.delete(
+            "transactions",
+            "customer_id=?",
+            new String[]{customerId}
         );
     }
 }
