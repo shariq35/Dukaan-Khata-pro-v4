@@ -585,7 +585,7 @@ class MainActivity : Activity() {
                 String.format(Locale.getDefault(), "%.2f", balance)
 
         val historyList = ArrayList<String>()
-
+        val transactionIdList = ArrayList<Int>()
         val cursor = database.getTransactions(selectedCustomerId)
 
         try {
@@ -603,7 +603,11 @@ class MainActivity : Activity() {
                     val date = cursor.getString(
                         cursor.getColumnIndexOrThrow("date")
                     ) ?: ""
+                    val transactionId = cursor.getInt(
+                         cursor.getColumnIndexOrThrow("id")
+                    )
 
+                       transactionIdList.add(transactionId)
                     val note = cursor.getString(
                         cursor.getColumnIndexOrThrow("note")
                     ) ?: ""
