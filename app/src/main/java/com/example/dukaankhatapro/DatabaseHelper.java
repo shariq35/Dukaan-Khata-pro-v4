@@ -9,7 +9,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "dukaan_khata.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
 
     public DatabaseHelper(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
@@ -22,13 +22,20 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             "CREATE TABLE customers (" +
             "id INTEGER PRIMARY KEY AUTOINCREMENT," +
             "name TEXT NOT NULL," +
-            "phone TEXT NOT NULL UNIQUE)"
+            "phone TEXT)"
+        );
+
+        db.execSQL(
+            "CREATE UNIQUE INDEX idx_customer_phone " +
+            "ON customers(phone) WHERE phone IS NOT NULL " +
+            "AND phone != ''"
         );
 
         db.execSQL(
             "CREATE TABLE transactions (" +
             "id INTEGER PRIMARY KEY AUTOINCREMENT," +
-            "customer_phone TEXT NOT NULL," +
+            "customer_id TEXT NOT NULL," +
+            "customer_phone TEXT," +
             "type TEXT NOT NULL," +
             "amount REAL NOT NULL," +
             "date TEXT," +
@@ -39,30 +46,94 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     @Override
     public void onUpgrade(SQLiteDatabase db,
                           int oldVersion, int newVersion) {
+
+        if (oldVersion < 2) {
+
+            db.beginTransaction();
+
+            try {
+
+                db.execSQL(
+                    "ALTER TABLE customers RENAME TO customers_old"
+                );
+
+                db.execSQL(
+                    "CREATE TABLE customers (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                    "name TEXT NOT NULL," +
+                    "phone TEXT)"
+                );
+
+                db.execSQL(
+                    "INSERT INTO customers (id, name, phone) " +
+                    "SELECT id, name, phone FROM customers_old"
+                );
+
+                db.execSQL(
+                    "CREATE UNIQUE INDEX idx_customer_phone " +
+                    "ON customers(phone) WHERE phone IS NOT NULL " +
+                    "AND phone != ''"
+                );
+
+                db.execSQL(
+                    "ALTER TABLE transactions ADD COLUMN customer_id TEXT"
+                );
+
+                db.execSQL(
+                    "UPDATE transactions SET customer_id = (" +
+                    "SELECT CAST(customers.id AS TEXT) " +
+                    "FROM customers " +
+                    "WHERE customers.phone = transactions.customer_phone " +
+                    ")"
+                );
+
+                db.execSQL(
+                    "UPDATE transactions SET customer_id = customer_phone " +
+                    "WHERE customer_id IS NULL"
+                );
+
+                db.execSQL(
+                    "DROP TABLE customers_old"
+                );
+
+                db.setTransactionSuccessful();
+
+            } finally {
+                db.endTransaction();
+            }
+        }
     }
 
-    public boolean addCustomer(String name, String phone) {
+    // नया ग्राहक जोड़ना और उसकी ID प्राप्त करना
+    public long addCustomerWithId(String name, String phone) {
+
         SQLiteDatabase db = getWritableDatabase();
 
         ContentValues values = new ContentValues();
         values.put("name", name);
-        values.put("phone", phone);
+        values.put("phone", phone == null ? "" : phone);
 
-        return db.insert("customers", null, values) != -1;
+        return db.insert("customers", null, values);
     }
 
-    public boolean addTransaction(String phone,
-                                  String type,
-                                  double amount,
-                                  String date,
-                                  String note) {
+    // पुराने कोड की सुविधा के लिए
+    public boolean addCustomer(String name, String phone) {
+        return addCustomerWithId(name, phone) != -1;
+    }
+
+    public boolean addTransaction(
+            String customerId,
+            String type,
+            double amount,
+            String date,
+            String note) {
 
         if (amount <= 0) return false;
 
         SQLiteDatabase db = getWritableDatabase();
 
         ContentValues values = new ContentValues();
-        values.put("customer_phone", phone);
+        values.put("customer_id", customerId);
         values.put("type", type);
         values.put("amount", amount);
         values.put("date", date);
@@ -71,7 +142,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.insert("transactions", null, values) != -1;
     }
 
-    public double getBalance(String phone) {
+    public double getBalance(String customerId) {
+
         SQLiteDatabase db = getReadableDatabase();
 
         Cursor cursor = db.rawQuery(
@@ -80,31 +152,36 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             "THEN amount ELSE 0 END),0) - " +
             "COALESCE(SUM(CASE WHEN type='JAMA' " +
             "THEN amount ELSE 0 END),0) " +
-            "FROM transactions WHERE customer_phone=?",
-            new String[]{phone}
+            "FROM transactions WHERE customer_id=?",
+            new String[]{customerId}
         );
 
         double balance = 0;
 
-        if (cursor.moveToFirst()) {
-            balance = cursor.getDouble(0);
+        try {
+            if (cursor.moveToFirst()) {
+                balance = cursor.getDouble(0);
+            }
+        } finally {
+            cursor.close();
         }
 
-        cursor.close();
         return balance;
     }
 
-    public Cursor getTransactions(String phone) {
+    public Cursor getTransactions(String customerId) {
+
         SQLiteDatabase db = getReadableDatabase();
 
         return db.rawQuery(
             "SELECT * FROM transactions " +
-            "WHERE customer_phone=? ORDER BY id DESC",
-            new String[]{phone}
+            "WHERE customer_id=? ORDER BY id DESC",
+            new String[]{customerId}
         );
     }
 
     public Cursor getCustomers() {
+
         SQLiteDatabase db = getReadableDatabase();
 
         return db.rawQuery(
@@ -112,4 +189,5 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             null
         );
     }
+
 }
