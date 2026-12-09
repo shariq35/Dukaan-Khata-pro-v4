@@ -4,6 +4,7 @@ package com.example.dukaankhatapro
 import com.example.smartudharkhata.R
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -160,7 +161,10 @@ class MainActivity : Activity() {
         sharePdfButton = findViewById(R.id.sharePdfButton)
 
         val voiceAlertButton: Button = findViewById(R.id.btnVoiceAlert)
-
+        val closeCustomerButton: Button = findViewById(R.id.closeCustomerButton)
+        val deleteHistoryButton: Button = findViewById(R.id.deleteHistoryButton)
+        val backupButton: Button = findViewById(R.id.backupButton)
+        val restoreButton: Button = findViewById(R.id.restoreButton)
         loadCustomers("")
 
         addCustomer.setOnClickListener {
@@ -252,6 +256,63 @@ class MainActivity : Activity() {
         voiceAlertButton.setOnClickListener {
             openPaymentNotificationSettings()
         }
+                      closeCustomerButton.setOnClickListener {
+
+    if (selectedCustomerId.isEmpty()) {
+        showMessage("पहले ग्राहक चुनें")
+        return@setOnClickListener
+    }
+
+    val balance = database.getBalance(selectedCustomerId)
+
+    if (balance != 0.0) {
+        showMessage("पहले ग्राहक का पूरा हिसाब जमा करें")
+        return@setOnClickListener
+    }
+
+    AlertDialog.Builder(this)
+        .setTitle("खाता बंद करें?")
+        .setMessage("ग्राहक सूची से हट जाएगा। पुरानी हिस्ट्री सुरक्षित रहेगी।")
+        .setNegativeButton("नहीं", null)
+        .setPositiveButton("हाँ, बंद करें") { _, _ ->
+
+            database.deleteCustomerOnly(selectedCustomerId.toInt())
+
+            selectedCustomerId = ""
+            selectedName = ""
+            selectedPhone = ""
+
+            selectedCustomerSection.visibility = View.GONE
+
+            loadCustomers(searchInput.text.toString().trim())
+
+            showMessage("ग्राहक का खाता बंद हो गया")
+        }
+        .show()
+}
+
+deleteHistoryButton.setOnClickListener {
+
+    if (selectedCustomerId.isEmpty()) {
+        showMessage("पहले ग्राहक चुनें")
+        return@setOnClickListener
+    }
+
+    AlertDialog.Builder(this)
+        .setTitle("पूरी हिस्ट्री मिटाएं?")
+        .setMessage("इस ग्राहक के सभी लेन-देन हमेशा के लिए हट जाएंगे।")
+        .setNegativeButton("नहीं", null)
+        .setPositiveButton("हाँ, डिलीट करें") { _, _ ->
+
+            database.deleteCustomerHistory(selectedCustomerId)
+
+            updateBalanceAndHistory()
+            loadCustomers(searchInput.text.toString().trim())
+
+            showMessage("पूरी हिस्ट्री डिलीट हो गई")
+        }
+        .show()
+}
     }
 
     private fun hashPin(pin: String): String {
@@ -630,11 +691,33 @@ class MainActivity : Activity() {
             cursor.close()
         }
 
-        transactionListView.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_list_item_1,
-            historyList
-        )
+                transactionListView.adapter = ArrayAdapter(
+           this,
+                android.R.layout.simple_list_item_1,
+                historyList
+                )
+
+                transactionListView.setOnItemLongClickListener { _, _, position, _ ->
+
+            val transactionId = transactionIdList[position]
+
+                 AlertDialog.Builder(this)
+                   .setTitle("लेन-देन हटाएं?")
+                   .setMessage("क्या आप यह एंट्री हमेशा के लिए हटाना चाहते हैं?")
+                   .setNegativeButton("नहीं", null)
+                   .setPositiveButton("हटाएं") { _, _ ->
+
+            database.deleteTransaction(transactionId)
+
+            updateBalanceAndHistory()
+            loadCustomers(searchInput.text.toString().trim())
+
+            showMessage("लेन-देन हटा दिया गया")
+        }
+        .show()
+
+    true
+}
     }
 
     private fun openPaymentNotificationSettings() {
