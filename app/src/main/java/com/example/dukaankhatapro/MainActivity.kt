@@ -1,4 +1,3 @@
-
 package com.example.dukaankhatapro
 
 import com.example.smartudharkhata.R
@@ -67,7 +66,8 @@ class MainActivity : Activity() {
     private val customerNameList = ArrayList<String>()
 
     private val smsPermissionCode = 101
-
+    private val BACKUP_REQUEST = 102
+    private val RESTORE_REQUEST = 103
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -312,6 +312,13 @@ deleteHistoryButton.setOnClickListener {
             showMessage("पूरी हिस्ट्री डिलीट हो गई")
         }
         .show()
+}
+          backupButton.setOnClickListener {
+    createBackupFile()
+}
+
+restoreButton.setOnClickListener {
+    chooseBackupFile()
 }
     }
 
@@ -945,5 +952,17 @@ deleteHistoryButton.setOnClickListener {
         } finally {
             pdf.close()
         }
+   }
+        
+private val BACKUP_REQUEST = 101
+
+private fun createBackupFile() {
+    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+        addCategory(Intent.CATEGORY_OPENABLE)
+        type = "application/octet-stream"
+        putExtra(Intent.EXTRA_TITLE, "SmartUdharKhata_Backup.db")
     }
+    startActivityForResult(intent, BACKUP_REQUEST)
+  }
+
 }
