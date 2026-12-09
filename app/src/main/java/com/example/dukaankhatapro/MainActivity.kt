@@ -1,3 +1,4 @@
+
 package com.example.dukaankhatapro
 
 import com.example.smartudharkhata.R
@@ -51,10 +52,16 @@ class MainActivity : Activity() {
     private lateinit var transactionListView: ListView
     private lateinit var autoSmsCheckbox: CheckBox
 
+    private lateinit var whatsappReminder: Button
+    private lateinit var smsReminder: Button
+    private lateinit var sharePdfButton: Button
+
+    private var selectedCustomerId = ""
     private var selectedPhone = ""
     private var selectedName = ""
 
     private val customerDisplayList = ArrayList<String>()
+    private val customerIdList = ArrayList<String>()
     private val customerPhoneList = ArrayList<String>()
     private val customerNameList = ArrayList<String>()
 
@@ -73,10 +80,7 @@ class MainActivity : Activity() {
         unlockButton = findViewById(R.id.unlockButton)
         lockSubtitle = findViewById(R.id.lockSubtitle)
 
-        val prefs = getSharedPreferences(
-            "DukaanPrefs",
-            Context.MODE_PRIVATE
-        )
+        val prefs = getSharedPreferences("DukaanPrefs", Context.MODE_PRIVATE)
 
         val savedHash = prefs.getString("APP_PIN_HASH", "")
         val oldPin = prefs.getString("APP_PIN", "")
@@ -100,8 +104,7 @@ class MainActivity : Activity() {
             val currentHash = prefs.getString("APP_PIN_HASH", "")
             val previousPin = prefs.getString("APP_PIN", "")
 
-            if (currentHash.isNullOrEmpty() &&
-                previousPin.isNullOrEmpty()) {
+            if (currentHash.isNullOrEmpty() && previousPin.isNullOrEmpty()) {
 
                 prefs.edit()
                     .putString("APP_PIN_HASH", hashPin(enteredPin))
@@ -117,7 +120,6 @@ class MainActivity : Activity() {
                     enteredPin == previousPin)
             ) {
 
-                // पुराने PIN को नए hash format में बदलें
                 if (currentHash.isNullOrEmpty()) {
                     prefs.edit()
                         .putString("APP_PIN_HASH", hashPin(enteredPin))
@@ -142,37 +144,27 @@ class MainActivity : Activity() {
         balanceText = findViewById(R.id.balanceText)
         totalMarketBalance = findViewById(R.id.totalMarketBalance)
 
-        selectedCustomerTitle =
-            findViewById(R.id.selectedCustomerTitle)
+        selectedCustomerTitle = findViewById(R.id.selectedCustomerTitle)
+        selectedCustomerSection = findViewById(R.id.selectedCustomerSection)
 
-        selectedCustomerSection =
-            findViewById(R.id.selectedCustomerSection)
-
-        customerListView =
-            findViewById(R.id.customerListView)
-
-        transactionListView =
-            findViewById(R.id.transactionListView)
-
-        autoSmsCheckbox =
-            findViewById(R.id.autoSmsCheckbox)
+        customerListView = findViewById(R.id.customerListView)
+        transactionListView = findViewById(R.id.transactionListView)
+        autoSmsCheckbox = findViewById(R.id.autoSmsCheckbox)
 
         val addCustomer: Button = findViewById(R.id.addCustomer)
         val addUdhar: Button = findViewById(R.id.addUdhar)
         val addJama: Button = findViewById(R.id.addJama)
 
-        val whatsappReminder: Button =
-            findViewById(R.id.whatsappReminder)
+        whatsappReminder = findViewById(R.id.whatsappReminder)
+        smsReminder = findViewById(R.id.smsReminder)
+        sharePdfButton = findViewById(R.id.sharePdfButton)
 
-        val sharePdfButton: Button =
-            findViewById(R.id.sharePdfButton)
-
-        val voiceAlertButton: Button =
-            findViewById(R.id.btnVoiceAlert)
+        val voiceAlertButton: Button = findViewById(R.id.btnVoiceAlert)
 
         loadCustomers("")
 
         addCustomer.setOnClickListener {
+
             val name = nameInput.text.toString().trim()
             val phone = phoneInput.text.toString().trim()
 
@@ -181,25 +173,36 @@ class MainActivity : Activity() {
                 return@setOnClickListener
             }
 
-            if (!phone.matches(Regex("[6-9]\\d{9}"))) {
+            if (phone.isNotEmpty() &&
+                !phone.matches(Regex("[6-9]\\d{9}"))) {
                 showMessage("सही 10 अंकों का मोबाइल नंबर भरें")
                 return@setOnClickListener
             }
 
-            if (database.addCustomer(name, phone)) {
+            val newId = database.addCustomerWithId(name, phone)
+
+            if (newId != -1L) {
+
                 nameInput.setText("")
                 phoneInput.setText("")
 
-                selectCustomer(name, phone)
+                selectCustomer(
+                    name,
+                    phone,
+                    newId.toString()
+                )
+
                 loadCustomers(searchInput.text.toString().trim())
 
                 showMessage("ग्राहक सुरक्षित हो गया")
+
             } else {
                 showMessage("यह मोबाइल नंबर पहले से जुड़ा है")
             }
         }
 
         searchInput.addTextChangedListener(object : TextWatcher {
+
             override fun beforeTextChanged(
                 s: CharSequence?, start: Int, count: Int, after: Int
             ) {}
@@ -214,9 +217,11 @@ class MainActivity : Activity() {
         })
 
         customerListView.setOnItemClickListener { _, _, position, _ ->
+
             selectCustomer(
                 customerNameList[position],
-                customerPhoneList[position]
+                customerPhoneList[position],
+                customerIdList[position]
             )
         }
 
@@ -232,8 +237,12 @@ class MainActivity : Activity() {
             sendWhatsAppReminder()
         }
 
+        smsReminder.setOnClickListener {
+            sendSmsReminder()
+        }
+
         sharePdfButton.setOnClickListener {
-            if (selectedPhone.isEmpty()) {
+            if (selectedCustomerId.isEmpty()) {
                 showMessage("पहले ग्राहक चुनें")
             } else {
                 generateAndSharePdf()
@@ -246,6 +255,7 @@ class MainActivity : Activity() {
     }
 
     private fun hashPin(pin: String): String {
+
         val bytes = MessageDigest.getInstance("SHA-256")
             .digest(pin.toByteArray(Charsets.UTF_8))
 
@@ -257,6 +267,7 @@ class MainActivity : Activity() {
     }
 
     private fun openMainApp() {
+
         lockScreenLayout.visibility = View.GONE
         mainAppScroll.visibility = View.VISIBLE
 
@@ -271,20 +282,35 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun selectCustomer(name: String, phone: String) {
+    private fun selectCustomer(
+        name: String,
+        phone: String,
+        customerId: String
+    ) {
+
         selectedName = name
         selectedPhone = phone
+        selectedCustomerId = customerId
 
         selectedCustomerSection.visibility = View.VISIBLE
 
         selectedCustomerTitle.text =
-            "ग्राहक: $name ($phone)"
+            if (phone.isEmpty()) {
+                "ग्राहक: $name (मोबाइल नहीं है)"
+            } else {
+                "ग्राहक: $name ($phone)"
+            }
+
+        whatsappReminder.isEnabled = phone.isNotEmpty()
+        smsReminder.isEnabled = phone.isNotEmpty()
 
         updateBalanceAndHistory()
     }
 
     private fun loadCustomers(query: String) {
+
         customerDisplayList.clear()
+        customerIdList.clear()
         customerPhoneList.clear()
         customerNameList.clear()
 
@@ -295,23 +321,35 @@ class MainActivity : Activity() {
         try {
             if (cursor.moveToFirst()) {
                 do {
+
+                    val id = cursor.getString(
+                        cursor.getColumnIndexOrThrow("id")
+                    )
+
                     val name = cursor.getString(
                         cursor.getColumnIndexOrThrow("name")
                     )
 
                     val phone = cursor.getString(
                         cursor.getColumnIndexOrThrow("phone")
-                    )
+                    ) ?: ""
 
-                    val balance = database.getBalance(phone)
+                    val balance = database.getBalance(id)
+
                     totalMarket += balance
 
                     if (query.isEmpty() ||
                         name.contains(query, ignoreCase = true) ||
                         phone.contains(query)) {
 
+                        val phoneText = if (phone.isEmpty()) {
+                            "मोबाइल नहीं है"
+                        } else {
+                            phone
+                        }
+
                         customerDisplayList.add(
-                            "👤 $name ($phone)\nकुल बाकी: ₹" +
+                            "👤 $name ($phoneText)\nकुल बाकी: ₹" +
                                 String.format(
                                     Locale.getDefault(),
                                     "%.2f",
@@ -319,12 +357,14 @@ class MainActivity : Activity() {
                                 )
                         )
 
+                        customerIdList.add(id)
                         customerNameList.add(name)
                         customerPhoneList.add(phone)
                     }
 
                 } while (cursor.moveToNext())
             }
+
         } finally {
             cursor.close()
         }
@@ -345,7 +385,8 @@ class MainActivity : Activity() {
     }
 
     private fun addEntry(type: String) {
-        if (selectedPhone.isEmpty()) {
+
+        if (selectedCustomerId.isEmpty()) {
             showMessage("पहले ग्राहक चुनें")
             return
         }
@@ -358,12 +399,14 @@ class MainActivity : Activity() {
 
         if (amount == null || amount <= 0 ||
             amount.isNaN() || amount.isInfinite()) {
+
             showMessage("सही रकम दर्ज करें")
             return
         }
 
         if (type == "JAMA" &&
-            amount > database.getBalance(selectedPhone)) {
+            amount > database.getBalance(selectedCustomerId)) {
+
             showMessage("जमा रकम कुल बाकी से अधिक है")
             return
         }
@@ -374,7 +417,7 @@ class MainActivity : Activity() {
         ).format(Date())
 
         val saved = database.addTransaction(
-            selectedPhone,
+            selectedCustomerId,
             type,
             amount,
             date,
@@ -392,7 +435,7 @@ class MainActivity : Activity() {
         updateBalanceAndHistory()
         loadCustomers(searchInput.text.toString().trim())
 
-        val newBalance = database.getBalance(selectedPhone)
+        val newBalance = database.getBalance(selectedCustomerId)
 
         val actionText = if (type == "UDHAR") {
             "नया उधार जोड़ा गया"
@@ -402,15 +445,19 @@ class MainActivity : Activity() {
 
         showMessage("$actionText। बाकी ₹$newBalance")
 
-        if (autoSmsCheckbox.isChecked) {
+        if (autoSmsCheckbox.isChecked && selectedPhone.isNotEmpty()) {
+
             val smsMessage =
                 "प्रिय ग्राहक,\n" +
-                "$selectedName जी, आपके खाते में ₹$amount की " +
-                "एंट्री हुई है।\n" +
+                "$selectedName जी, आपके खाते में ₹$amount की एंट्री हुई है।\n" +
                 "$actionText\n" +
                 "दिनांक: $date\n" +
                 "कुल बाकी: ₹" +
-                String.format(Locale.getDefault(), "%.2f", newBalance) +
+                String.format(
+                    Locale.getDefault(),
+                    "%.2f",
+                    newBalance
+                ) +
                 "\nSmart Udhar Khata"
 
             sendFreeSmsAlert(selectedPhone, smsMessage)
@@ -418,15 +465,19 @@ class MainActivity : Activity() {
     }
 
     private fun sendFreeSmsAlert(phone: String, message: String) {
+
+        if (phone.isEmpty()) return
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
             checkSelfPermission(Manifest.permission.SEND_SMS) !=
             PackageManager.PERMISSION_GRANTED) {
 
-            showMessage("SMS अनुमति नहीं मिली। फोन Settings में अनुमति दें।")
+            showMessage("SMS अनुमति नहीं मिली")
             return
         }
 
         try {
+
             val smsManager = if (Build.VERSION.SDK_INT >= 31) {
                 getSystemService(SmsManager::class.java)
             } else {
@@ -453,16 +504,51 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun sendWhatsAppReminder() {
+    private fun sendSmsReminder() {
+
         if (selectedPhone.isEmpty()) {
-            showMessage("पहले ग्राहक चुनें")
+            showMessage("इस ग्राहक का मोबाइल नंबर उपलब्ध नहीं है")
             return
         }
 
         val balance = String.format(
             Locale.getDefault(),
             "%.2f",
-            database.getBalance(selectedPhone)
+            database.getBalance(selectedCustomerId)
+        )
+
+        val message =
+            "प्रिय ग्राहक,\n" +
+            "$selectedName जी, आपके खाते का कुल बकाया ₹$balance है।\n" +
+            "Smart Udhar Khata\nधन्यवाद।"
+
+        try {
+
+            val intent = Intent(
+                Intent.ACTION_SENDTO,
+                Uri.parse("smsto:${selectedPhone}")
+            )
+
+            intent.putExtra("sms_body", message)
+
+            startActivity(intent)
+
+        } catch (e: Exception) {
+            showMessage("SMS ऐप नहीं खुल सका")
+        }
+    }
+
+    private fun sendWhatsAppReminder() {
+
+        if (selectedPhone.isEmpty()) {
+            showMessage("ग्राहक का मोबाइल नंबर नहीं है")
+            return
+        }
+
+        val balance = String.format(
+            Locale.getDefault(),
+            "%.2f",
+            database.getBalance(selectedCustomerId)
         )
 
         val message =
@@ -475,31 +561,37 @@ class MainActivity : Activity() {
         val whatsappPhone = "91$cleanPhone"
 
         try {
-            val url = "https://wa.me/$whatsappPhone?text=${Uri.encode(message)}"
+
+            val url =
+                "https://wa.me/$whatsappPhone?text=${Uri.encode(message)}"
 
             startActivity(
                 Intent(Intent.ACTION_VIEW, Uri.parse(url))
             )
+
         } catch (e: Exception) {
             showMessage("WhatsApp लिंक नहीं खुल सका")
         }
     }
 
     private fun updateBalanceAndHistory() {
-        if (selectedPhone.isEmpty()) return
 
-        val balance = database.getBalance(selectedPhone)
+        if (selectedCustomerId.isEmpty()) return
+
+        val balance = database.getBalance(selectedCustomerId)
 
         balanceText.text =
             "कुल बाकी: ₹" +
                 String.format(Locale.getDefault(), "%.2f", balance)
 
         val historyList = ArrayList<String>()
-        val cursor = database.getTransactions(selectedPhone)
+
+        val cursor = database.getTransactions(selectedCustomerId)
 
         try {
             if (cursor.moveToFirst()) {
                 do {
+
                     val type = cursor.getString(
                         cursor.getColumnIndexOrThrow("type")
                     )
@@ -529,6 +621,7 @@ class MainActivity : Activity() {
 
                 } while (cursor.moveToNext())
             }
+
         } finally {
             cursor.close()
         }
@@ -541,7 +634,9 @@ class MainActivity : Activity() {
     }
 
     private fun openPaymentNotificationSettings() {
+
         try {
+
             startActivity(
                 Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
             )
@@ -549,26 +644,34 @@ class MainActivity : Activity() {
             showMessage(
                 "अगले चरण में UPI भुगतान की आवाज़ वाली Service जोड़ेंगे"
             )
+
         } catch (e: Exception) {
             showMessage("Notification Access सेटिंग नहीं खुल सकी")
         }
     }
 
     private fun generateAndSharePdf() {
+
         val pdf = PdfDocument()
 
         try {
+
             val pageWidth = 595
             val pageHeight = 842
             val margin = 40f
+
             var pageNumber = 1
             var page: PdfDocument.Page
             var canvas: android.graphics.Canvas
+
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
             fun startNewPage(): PdfDocument.Page {
+
                 val info = PdfDocument.PageInfo.Builder(
-                    pageWidth, pageHeight, pageNumber++
+                    pageWidth,
+                    pageHeight,
+                    pageNumber++
                 ).create()
 
                 return pdf.startPage(info)
@@ -579,9 +682,12 @@ class MainActivity : Activity() {
 
             paint.textSize = 19f
             paint.isFakeBoldText = true
+
             canvas.drawText(
                 "Smart Udhar Khata - ग्राहक खाता",
-                margin, 50f, paint
+                margin,
+                50f,
+                paint
             )
 
             paint.textSize = 13f
@@ -589,28 +695,45 @@ class MainActivity : Activity() {
 
             canvas.drawText(
                 "प्रिय ग्राहक, $selectedName",
-                margin, 85f, paint
+                margin,
+                85f,
+                paint
             )
 
+            val phoneText = if (selectedPhone.isEmpty()) {
+                "मोबाइल: उपलब्ध नहीं"
+            } else {
+                "मोबाइल: $selectedPhone"
+            }
+
             canvas.drawText(
-                "मोबाइल: $selectedPhone",
-                margin, 108f, paint
+                phoneText,
+                margin,
+                108f,
+                paint
             )
 
             val balance = String.format(
                 Locale.getDefault(),
                 "%.2f",
-                database.getBalance(selectedPhone)
+                database.getBalance(selectedCustomerId)
             )
 
             paint.isFakeBoldText = true
+
             canvas.drawText(
                 "कुल बाकी: Rs. $balance",
-                margin, 135f, paint
+                margin,
+                135f,
+                paint
             )
 
             canvas.drawLine(
-                margin, 150f, pageWidth - margin, 150f, paint
+                margin,
+                150f,
+                pageWidth - margin,
+                150f,
+                paint
             )
 
             paint.isFakeBoldText = false
@@ -618,13 +741,18 @@ class MainActivity : Activity() {
 
             var y = 175f
 
-            val cursor = database.getTransactions(selectedPhone)
+            val cursor = database.getTransactions(selectedCustomerId)
 
             try {
+
                 if (cursor.moveToFirst()) {
+
                     do {
+
                         if (y > pageHeight - 55f) {
+
                             pdf.finishPage(page)
+
                             page = startNewPage()
                             canvas = page.canvas
                             y = 50f
@@ -654,20 +782,28 @@ class MainActivity : Activity() {
 
                         canvas.drawText(
                             "$date | $label | Rs. $amount",
-                            margin, y, paint
+                            margin,
+                            y,
+                            paint
                         )
+
                         y += 18f
 
                         if (note.isNotEmpty()) {
+
                             canvas.drawText(
                                 "Note: $note",
-                                margin + 10f, y, paint
+                                margin + 10f,
+                                y,
+                                paint
                             )
+
                             y += 18f
                         }
 
                     } while (cursor.moveToNext())
                 }
+
             } finally {
                 cursor.close()
             }
@@ -682,7 +818,7 @@ class MainActivity : Activity() {
 
             val file = File(
                 folder,
-                "SmartKhata_${selectedPhone}.pdf"
+                "SmartKhata_${selectedCustomerId}.pdf"
             )
 
             FileOutputStream(file).use {
@@ -696,12 +832,16 @@ class MainActivity : Activity() {
             )
 
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
+
                 type = "application/pdf"
+
                 putExtra(Intent.EXTRA_STREAM, uri)
+
                 putExtra(
                     Intent.EXTRA_SUBJECT,
                     "Smart Udhar Khata - $selectedName"
                 )
+
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
 
@@ -710,7 +850,11 @@ class MainActivity : Activity() {
             )
 
         } catch (e: Exception) {
-            showMessage("PDF बनाने या शेयर करने में समस्या: ${e.message}")
+
+            showMessage(
+                "PDF बनाने या शेयर करने में समस्या: ${e.message}"
+            )
+
         } finally {
             pdf.close()
         }
