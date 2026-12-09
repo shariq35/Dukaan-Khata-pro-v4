@@ -324,6 +324,50 @@
                     android:id="@+id/transactionListView"
                     android:layout_width="match_parent"
                     android:layout_height="200dp"/>
+                
+             <!-- Customer Account Management -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="⚙️ खाता प्रबंधन"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="#1A237E"
+                    android:paddingTop="16dp"
+                    android:paddingBottom="8dp"/>
+
+                 <Button
+                    android:id="@+id/closeCustomerButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="🔒 ग्राहक का खाता बंद करें"
+                    android:backgroundTint="#455A64"
+                    android:textColor="#FFFFFF"/>
+
+                <Button
+                    android:id="@+id/deleteHistoryButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="🗑️ पूरी हिस्ट्री डिलीट करें"
+                    android:backgroundTint="#C62828"
+                    android:textColor="#FFFFFF"/>
+
+                <Button
+                   android:id="@+id/backupButton"
+                   android:layout_width="match_parent"
+                   android:layout_height="wrap_content"
+                   android:text="📥 डेटा बैकअप लें"
+                   android:backgroundTint="#1565C0"
+                   android:textColor="#FFFFFF"/>
+
+               <Button
+                   android:id="@+id/restoreButton"
+                   android:layout_width="match_parent"
+                   android:layout_height="wrap_content"
+                   android:text="📤 पुराना बैकअप वापस लाएं"
+                   android:backgroundTint="#00897B"
+                   android:textColor="#FFFFFF"/>
+                
             </LinearLayout>
 
         </LinearLayout>
