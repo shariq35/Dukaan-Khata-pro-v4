@@ -162,6 +162,7 @@ class MainActivity : Activity() {
 
         val voiceAlertButton: Button = findViewById(R.id.btnVoiceAlert)
         val closeCustomerButton: Button = findViewById(R.id.closeCustomerButton)
+        val editCustomerButton: Button = findViewById(R.id.editCustomerButton)
         val closedCustomersButton: Button = findViewById(R.id.closedCustomersButton)
         val deleteHistoryButton: Button = findViewById(R.id.deleteHistoryButton)
         val backupButton: Button = findViewById(R.id.backupButton)
@@ -170,7 +171,50 @@ class MainActivity : Activity() {
                      closedCustomersButton.setOnClickListener {
             showClosedCustomers()
                      }
-                     
+                        editCustomerButton.setOnClickListener {
+
+            if (selectedCustomerId.isEmpty()) {
+                showMessage("पहले ग्राहक चुनें")
+                return@setOnClickListener
+            }
+
+            val nameInputBox = android.widget.EditText(this)
+            nameInputBox.setText(selectedName)
+            nameInputBox.hint = "नया ग्राहक नाम"
+
+            AlertDialog.Builder(this)
+                .setTitle("ग्राहक का नाम बदलें")
+                .setView(nameInputBox)
+                .setNegativeButton("रद्द करें", null)
+                .setPositiveButton("सेव करें") { _, _ ->
+
+                    val newName = nameInputBox.text.toString().trim()
+
+                    if (newName.isEmpty()) {
+                        showMessage("ग्राहक का नाम खाली नहीं हो सकता")
+                    } else {
+
+                        database.updateCustomerName(
+                            selectedCustomerId,
+                            newName
+                        )
+
+                        selectedName = newName
+
+                        selectCustomer(
+                            selectedName,
+                            selectedPhone,
+                            selectedCustomerId
+                        )
+
+                        loadCustomers(searchInput.text.toString().trim())
+
+                        showMessage("ग्राहक का नाम बदल गया")
+                    }
+                }
+                .show()
+                        }
+                        
         addCustomer.setOnClickListener {
 
             val name = nameInput.text.toString().trim()
