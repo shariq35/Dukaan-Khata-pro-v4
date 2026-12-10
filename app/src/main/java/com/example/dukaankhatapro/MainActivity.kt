@@ -161,6 +161,7 @@ class MainActivity : Activity() {
         sharePdfButton = findViewById(R.id.sharePdfButton)
 
         val voiceAlertButton: Button = findViewById(R.id.btnVoiceAlert)
+        val permanentDeleteButton: Button = findViewById(R.id.permanentDeleteButton)
         val closeCustomerButton: Button = findViewById(R.id.closeCustomerButton)
         val editCustomerButton: Button = findViewById(R.id.editCustomerButton)
         val closedCustomersButton: Button = findViewById(R.id.closedCustomersButton)
@@ -214,9 +215,42 @@ class MainActivity : Activity() {
                 }
                 .show()
                         }
-                        
-        addCustomer.setOnClickListener {
+                                permanentDeleteButton.setOnClickListener {
+            if (selectedCustomerId.isEmpty()) {
+                showMessage("पहले ग्राहक चुनें")
+                return@setOnClickListener
+            }
 
+            val balance = database.getBalance(selectedCustomerId)
+
+            if (kotlin.math.abs(balance) > 0.001) {
+                showMessage("पहले ग्राहक का पूरा बकाया जमा करें")
+                return@setOnClickListener
+            }
+
+            AlertDialog.Builder(this)
+                .setTitle("ग्राहक हमेशा के लिए डिलीट करें?")
+                .setMessage("इस ग्राहक का खाता और पूरी हिस्ट्री हमेशा के लिए हट जाएगी। यह वापस नहीं आएगा।")
+                .setNegativeButton("रद्द करें", null)
+                .setPositiveButton("हाँ, हमेशा के लिए डिलीट करें") { _, _ ->
+                    val deleted = database.deleteCustomerPermanently(selectedCustomerId)
+
+                    if (deleted) {
+                        selectedCustomerId = ""
+                        selectedName = ""
+                        selectedPhone = ""
+                        selectedCustomerSection.visibility = View.GONE
+                        loadCustomers(searchInput.text.toString().trim())
+                        showMessage("ग्राहक और उसकी हिस्ट्री डिलीट हो गई")
+                    } else {
+                        showMessage("डिलीट नहीं हुआ। पहले बकाया जाँचें")
+                    }
+                }
+                .show()
+                                }
+                                                   
+        addCustomer.setOnClickListener {
+                         
             val name = nameInput.text.toString().trim()
             val phone = phoneInput.text.toString().trim()
 
