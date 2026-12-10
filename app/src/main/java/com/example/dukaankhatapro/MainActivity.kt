@@ -291,9 +291,9 @@ class MainActivity : Activity() {
         .show()
 }
 
-deleteHistoryButton.setOnClickListener {
+          deleteHistoryButton.setOnClickListener {
 
-    if (selectedCustomerId.isEmpty()) {
+           if (selectedCustomerId.isEmpty()) {
         showMessage("पहले ग्राहक चुनें")
         return@setOnClickListener
     }
@@ -313,12 +313,12 @@ deleteHistoryButton.setOnClickListener {
         }
         .show()
 }
-          backupButton.setOnClickListener {
-    createBackupFile()
+           backupButton.setOnClickListener {
+       createBackupFile()
 }
 
-restoreButton.setOnClickListener {
-    chooseBackupFile()
+        restoreButton.setOnClickListener {
+      chooseBackupFile()
 }
     }
 
