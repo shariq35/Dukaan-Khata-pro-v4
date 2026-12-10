@@ -1,4 +1,3 @@
-
 package com.example.dukaankhatapro;
 
 import android.content.ContentValues;
@@ -10,7 +9,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "dukaan_khata.db";
-    private static final int DB_VERSION = 3;
+    private static final int DB_VERSION = 4;
 
     public DatabaseHelper(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
@@ -23,7 +22,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             "CREATE TABLE customers (" +
             "id INTEGER PRIMARY KEY AUTOINCREMENT," +
             "name TEXT NOT NULL," +
-            "phone TEXT)"
+            "phone TEXT," +
+            "is_active INTEGER NOT NULL DEFAULT 1)"
         );
 
         db.execSQL(
@@ -46,8 +46,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     @Override
-    public void onUpgrade(SQLiteDatabase db,
-                          int oldVersion, int newVersion) {
+    public void onUpgrade(
+        SQLiteDatabase db,
+        int oldVersion,
+        int newVersion
+    ) {
 
         if (oldVersion < 2) {
 
@@ -127,6 +130,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 db.endTransaction();
             }
         }
+
+        if (oldVersion < 4) {
+
+            db.execSQL(
+                "ALTER TABLE customers " +
+                "ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1"
+            );
+        }
     }
 
     // ग्राहक जोड़ना
@@ -137,6 +148,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         ContentValues values = new ContentValues();
         values.put("name", name);
         values.put("phone", phone == null ? "" : phone);
+        values.put("is_active", 1);
 
         return db.insert("customers", null, values);
     }
@@ -168,13 +180,37 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return name;
     }
 
+    // ग्राहक का नाम Edit करना
+    public boolean updateCustomerName(
+        String customerId,
+        String newName
+    ) {
+
+        if (newName == null || newName.trim().isEmpty()) {
+            return false;
+        }
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+        values.put("name", newName.trim());
+
+        return db.update(
+            "customers",
+            values,
+            "id=?",
+            new String[]{customerId}
+        ) > 0;
+    }
+
     // नया लेन-देन जोड़ना
     public boolean addTransaction(
-            String customerId,
-            String type,
-            double amount,
-            String date,
-            String note) {
+        String customerId,
+        String type,
+        double amount,
+        String date,
+        String note
+    ) {
 
         if (amount <= 0 ||
             Double.isNaN(amount) ||
@@ -239,30 +275,104 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         );
     }
 
-    // सभी ग्राहकों की सूची
+    // चालू ग्राहकों की सूची
     public Cursor getCustomers() {
 
         SQLiteDatabase db = getReadableDatabase();
 
         return db.rawQuery(
-            "SELECT * FROM customers ORDER BY name ASC",
+            "SELECT * FROM customers " +
+            "WHERE is_active=1 ORDER BY name ASC",
             null
         );
     }
 
-    // केवल ग्राहक हटाएं, हिस्ट्री सुरक्षित रखें
-    public void deleteCustomerOnly(int customerId) {
+    // बंद ग्राहकों की अलग सूची
+    public Cursor getClosedCustomers() {
+
+        SQLiteDatabase db = getReadableDatabase();
+
+        return db.rawQuery(
+            "SELECT * FROM customers " +
+            "WHERE is_active=0 ORDER BY name ASC",
+            null
+        );
+    }
+
+    // ग्राहक का खाता बंद करना
+    public void closeCustomerAccount(int customerId) {
 
         SQLiteDatabase db = getWritableDatabase();
 
-        db.delete(
+        ContentValues values = new ContentValues();
+        values.put("is_active", 0);
+
+        db.update(
             "customers",
+            values,
             "id=?",
             new String[]{String.valueOf(customerId)}
         );
     }
 
-    // किसी एक ट्रांजैक्शन को हटाएं
+    // पुराने MainActivity कोड के लिए
+    // अब ग्राहक डिलीट नहीं होगा, सिर्फ बंद होगा
+    public void deleteCustomerOnly(int customerId) {
+        closeCustomerAccount(customerId);
+    }
+
+    // बंद खाता दोबारा चालू करना
+    public void reopenCustomerAccount(int customerId) {
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        ContentValues values = new ContentValues();
+        values.put("is_active", 1);
+
+        db.update(
+            "customers",
+            values,
+            "id=?",
+            new String[]{String.valueOf(customerId)}
+        );
+    }
+
+    // ग्राहक को स्थायी रूप से हटाना
+    // केवल पूरा हिसाब शून्य होने पर
+    public boolean deleteCustomerPermanently(String customerId) {
+
+        if (Math.abs(getBalance(customerId)) > 0.001) {
+            return false;
+        }
+
+        SQLiteDatabase db = getWritableDatabase();
+
+        db.beginTransaction();
+
+        try {
+
+            db.delete(
+                "transactions",
+                "customer_id=?",
+                new String[]{customerId}
+            );
+
+            int deleted = db.delete(
+                "customers",
+                "id=?",
+                new String[]{customerId}
+            );
+
+            db.setTransactionSuccessful();
+
+            return deleted > 0;
+
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    // किसी एक ट्रांजैक्शन को हटाना
     public void deleteTransaction(int transactionId) {
 
         SQLiteDatabase db = getWritableDatabase();
@@ -274,7 +384,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         );
     }
 
-    // किसी ग्राहक की पूरी हिस्ट्री हटाएं
+    // किसी ग्राहक की पूरी हिस्ट्री हटाना
     public void deleteCustomerHistory(String customerId) {
 
         SQLiteDatabase db = getWritableDatabase();
