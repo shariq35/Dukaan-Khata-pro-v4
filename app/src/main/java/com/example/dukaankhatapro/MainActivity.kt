@@ -1022,8 +1022,19 @@ class MainActivity : Activity() {
             }
         }
   }
-                      private fun showClosedCustomers() {
-        val closedList = database.getClosedCustomers()
+                          private fun showClosedCustomers() {
+        val cursor = database.getClosedCustomers()
+        val closedList = mutableListOf<Triple<Int, String, String>>()
+
+        if (cursor.moveToFirst()) {
+            do {
+                val id = cursor.getInt(cursor.getColumnIndexOrThrow("id"))
+                val name = cursor.getString(cursor.getColumnIndexOrThrow("name")) ?: ""
+                val phone = cursor.getString(cursor.getColumnIndexOrThrow("phone")) ?: ""
+                closedList.add(Triple(id, name, phone))
+            } while (cursor.moveToNext())
+        }
+        cursor.close()
 
         if (closedList.isEmpty()) {
             showMessage("कोई भी बंद खाता नहीं मिला")
@@ -1051,8 +1062,7 @@ class MainActivity : Activity() {
                     .show()
             }
             .setNegativeButton("बंद करें", null)
-            .show()    
-      }
-                      
+            .show()
+    }
+                                               
 }
-
