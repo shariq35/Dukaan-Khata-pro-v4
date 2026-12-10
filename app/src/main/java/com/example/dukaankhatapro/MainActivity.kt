@@ -954,47 +954,75 @@ class MainActivity : Activity() {
         }
    }
         
-private val BACKUP_REQUEST = 102
-private val RESTORE_REQUEST = 103
-
-private fun createBackupFile() {
-    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-        addCategory(Intent.CATEGORY_OPENABLE)
-        type = "application/octet-stream"
-        putExtra(Intent.EXTRA_TITLE, "SmartUdharKhata_Backup.db")
+    private fun createBackupFile() {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/octet-stream"
+            putExtra(Intent.EXTRA_TITLE, "SmartUdharKhata_Backup.db")
+        }
+        startActivityForResult(intent, BACKUP_REQUEST)
     }
-    startActivityForResult(intent, BACKUP_REQUEST)
-}
-        
-override fun onActivityResult(
-    requestCode: Int,
-    resultCode: Int,
-    data: Intent?
-) {
-    super.onActivityResult(requestCode, resultCode, data)
 
-    if (requestCode == BACKUP_REQUEST &&
-        resultCode == RESULT_OK &&
-        data?.data != null
+    private fun chooseBackupFile() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        startActivityForResult(intent, RESTORE_REQUEST)
+    }
+
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
     ) {
-        try {
-            database.close()
+        super.onActivityResult(requestCode, resultCode, data)
 
-            val dbFile = getDatabasePath("dukaan_khata.db")
+        if (requestCode == BACKUP_REQUEST &&
+            resultCode == RESULT_OK &&
+            data?.data != null
+        ) {
+            try {
+                database.close()
 
-            contentResolver.openOutputStream(data.data!!)?.use { output ->
-                dbFile.inputStream().use { input ->
-                    input.copyTo(output)
+                val dbFile = getDatabasePath("dukaan_khata.db")
+
+                contentResolver.openOutputStream(data.data!!)?.use { output ->
+                    dbFile.inputStream().use { input ->
+                        input.copyTo(output)
+                    }
                 }
-            }
 
-            database = DatabaseHelper(this)
-            showMessage("Backup सफलतापूर्वक सेव हो गया")
-        } catch (e: Exception) {
-            database = DatabaseHelper(this)
-            showMessage("Backup में समस्या: ${e.message}")
+                database = DatabaseHelper(this)
+                showMessage("Backup सफलतापूर्वक सेव हो गया")
+            } catch (e: Exception) {
+                database = DatabaseHelper(this)
+                showMessage("Backup में समस्या: ${e.message}")
+            }
+        } else if (requestCode == RESTORE_REQUEST &&
+            resultCode == RESULT_OK &&
+            data?.data != null
+        ) {
+            try {
+                database.close()
+
+                val dbFile = getDatabasePath("dukaan_khata.db")
+
+                contentResolver.openInputStream(data.data!!)?.use { input ->
+                    dbFile.outputStream().use { output ->
+                        input.copyTo(output)
+                    }
+                }
+
+                database = DatabaseHelper(this)
+                updateBalanceAndHistory()
+                loadCustomers(searchInput.text.toString().trim())
+                showMessage("Backup सफलतापूर्वक रिस्टोर हो गया")
+            } catch (e: Exception) {
+                database = DatabaseHelper(this)
+                showMessage("Restore में समस्या: ${e.message}")
+            }
         }
     }
 }
 
-}
