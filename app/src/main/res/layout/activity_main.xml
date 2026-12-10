@@ -344,6 +344,15 @@
                     android:backgroundTint="#455A64"
                     android:textColor="#FFFFFF"/>
                    
+               <Button
+                  android:id="@+id/editCustomerButton"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:text="✏️ ग्राहक का नाम बदलें"
+                  android:backgroundTint="#008577"
+                  android:textColor="#FFFFFF"  
+                  android:layout_marginTop="8dp"/>
+                
                 <Button
                    android:id="@+id/closedCustomersButton"
                    android:layout_width="match_parent"
