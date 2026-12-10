@@ -954,7 +954,8 @@ class MainActivity : Activity() {
         }
    }
         
-private val BACKUP_REQUEST = 101
+private val BACKUP_REQUEST = 102
+private val RESTORE_REQUEST = 103
 
 private fun createBackupFile() {
     val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
@@ -963,6 +964,37 @@ private fun createBackupFile() {
         putExtra(Intent.EXTRA_TITLE, "SmartUdharKhata_Backup.db")
     }
     startActivityForResult(intent, BACKUP_REQUEST)
-  }
+}
+        
+override fun onActivityResult(
+    requestCode: Int,
+    resultCode: Int,
+    data: Intent?
+) {
+    super.onActivityResult(requestCode, resultCode, data)
+
+    if (requestCode == BACKUP_REQUEST &&
+        resultCode == RESULT_OK &&
+        data?.data != null
+    ) {
+        try {
+            database.close()
+
+            val dbFile = getDatabasePath("dukaan_khata.db")
+
+            contentResolver.openOutputStream(data.data!!)?.use { output ->
+                dbFile.inputStream().use { input ->
+                    input.copyTo(output)
+                }
+            }
+
+            database = DatabaseHelper(this)
+            showMessage("Backup सफलतापूर्वक सेव हो गया")
+        } catch (e: Exception) {
+            database = DatabaseHelper(this)
+            showMessage("Backup में समस्या: ${e.message}")
+        }
+    }
+}
 
 }
