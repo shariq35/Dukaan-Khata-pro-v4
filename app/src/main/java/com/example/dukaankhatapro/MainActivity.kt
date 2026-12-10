@@ -256,40 +256,34 @@ class MainActivity : Activity() {
         voiceAlertButton.setOnClickListener {
             openPaymentNotificationSettings()
         }
-                      closeCustomerButton.setOnClickListener {
+                         closeCustomerButton.setOnClickListener {
 
-    if (selectedCustomerId.isEmpty()) {
-        showMessage("पहले ग्राहक चुनें")
-        return@setOnClickListener
-    }
+            if (selectedCustomerId.isEmpty()) {
+                showMessage("पहले ग्राहक चुनें")
+                return@setOnClickListener
+            }
 
-    val balance = database.getBalance(selectedCustomerId)
+            AlertDialog.Builder(this)
+                .setTitle("खाता बंद करें?")
+                .setMessage("ग्राहक मुख्य सूची से हट जाएगा। उसका बकाया और पुरानी हिस्ट्री सुरक्षित रहेगी।")
+                .setNegativeButton("नहीं", null)
+                .setPositiveButton("हाँ, बंद करें") { _, _ ->
 
-    if (balance != 0.0) {
-        showMessage("पहले ग्राहक का पूरा हिसाब जमा करें")
-        return@setOnClickListener
-    }
+                    database.closeCustomerAccount(selectedCustomerId.toInt())
 
-    AlertDialog.Builder(this)
-        .setTitle("खाता बंद करें?")
-        .setMessage("ग्राहक सूची से हट जाएगा। पुरानी हिस्ट्री सुरक्षित रहेगी।")
-        .setNegativeButton("नहीं", null)
-        .setPositiveButton("हाँ, बंद करें") { _, _ ->
+                    selectedCustomerId = ""
+                    selectedName = ""
+                    selectedPhone = ""
 
-            database.deleteCustomerOnly(selectedCustomerId.toInt())
+                    selectedCustomerSection.visibility = View.GONE
 
-            selectedCustomerId = ""
-            selectedName = ""
-            selectedPhone = ""
+                    loadCustomers(searchInput.text.toString().trim())
 
-            selectedCustomerSection.visibility = View.GONE
-
-            loadCustomers(searchInput.text.toString().trim())
-
-            showMessage("ग्राहक का खाता बंद हो गया")
-        }
-        .show()
-}
+                    showMessage("ग्राहक का खाता बंद हो गया")
+                }
+                .show()
+                         }
+                         
 
           deleteHistoryButton.setOnClickListener {
 
