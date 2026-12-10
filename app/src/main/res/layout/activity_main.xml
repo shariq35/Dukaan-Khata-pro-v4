@@ -352,7 +352,14 @@
                   android:backgroundTint="#008577"
                   android:textColor="#FFFFFF"  
                   android:layout_marginTop="8dp"/>
-                
+               <Button
+                   android:id="@+id/permanentDeleteButton"
+                   android:layout_width="match_parent"
+                   android:layout_height="wrap_content"
+                   android:text="❌ ग्राहक हमेशा के लिए डिलीट करें"
+                   android:backgroundTint="#B71C1C"
+                   android:textColor="#FFFFFF"
+                   android:layout_marginTop="8dp"/>
                 <Button
                    android:id="@+id/closedCustomersButton"
                    android:layout_width="match_parent"
