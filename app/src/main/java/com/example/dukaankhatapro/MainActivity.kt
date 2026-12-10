@@ -162,11 +162,15 @@ class MainActivity : Activity() {
 
         val voiceAlertButton: Button = findViewById(R.id.btnVoiceAlert)
         val closeCustomerButton: Button = findViewById(R.id.closeCustomerButton)
+        val closedCustomersButton: Button = findViewById(R.id.closedCustomersButton)
         val deleteHistoryButton: Button = findViewById(R.id.deleteHistoryButton)
         val backupButton: Button = findViewById(R.id.backupButton)
         val restoreButton: Button = findViewById(R.id.restoreButton)
-        loadCustomers("")
-
+            loadCustomers("")
+                     closedCustomersButton.setOnClickListener {
+            showClosedCustomers()
+                     }
+                     
         addCustomer.setOnClickListener {
 
             val name = nameInput.text.toString().trim()
@@ -1017,6 +1021,38 @@ class MainActivity : Activity() {
                 showMessage("Restore में समस्या: ${e.message}")
             }
         }
-    }
+  }
+                      private fun showClosedCustomers() {
+        val closedList = database.getClosedCustomers()
+
+        if (closedList.isEmpty()) {
+            showMessage("कोई भी बंद खाता नहीं मिला")
+            return
+        }
+
+        val items = closedList.map { "${it.second} (${if (it.third.isEmpty()) "बिना नंबर" else it.third})" }.toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("बंद किए गए खाते (Closed Accounts)")
+            .setItems(items) { _, which ->
+                val selected = closedList[which]
+                val customerId = selected.first
+                val customerName = selected.second
+
+                AlertDialog.Builder(this)
+                    .setTitle(customerName)
+                    .setMessage("क्या आप इस ग्राहक का खाता दोबारा चालू करना चाहते हैं?")
+                    .setNegativeButton("रद्द करें", null)
+                    .setPositiveButton("हाँ, चालू करें") { _, _ ->
+                        database.reopenCustomerAccount(customerId)
+                        loadCustomers(searchInput.text.toString().trim())
+                        showMessage("खाता दोबारा चालू हो गया")
+                    }
+                    .show()
+            }
+            .setNegativeButton("बंद करें", null)
+            .show()    
+      }
+                      
 }
 
