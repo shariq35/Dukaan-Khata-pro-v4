@@ -1137,7 +1137,31 @@ class MainActivity : Activity() {
                         loadCustomers(searchInput.text.toString().trim())
                         showMessage("खाता दोबारा चालू हो गया")
                     }
-                    .show()
+                               
+                    .setNeutralButton("हमेशा के लिए डिलीट") { _, _ ->
+                        val balance = database.getBalance(customerId.toString())
+
+                        if (kotlin.math.abs(balance) > 0.001) {
+                            showMessage("पहले पूरा बकाया जमा करें")
+                        } else {
+                            AlertDialog.Builder(this)
+                                .setTitle("स्थायी रूप से डिलीट करें?")
+                                .setMessage("इस ग्राहक का खाता और पूरी हिस्ट्री हमेशा के लिए मिट जाएगी।")
+                                .setNegativeButton("रद्द करें", null)
+                                .setPositiveButton("हाँ, डिलीट करें") { _, _ ->
+                                    val deleted = database.deleteCustomerPermanently(customerId.toString())
+                                    if (deleted) {
+                                        loadCustomers(searchInput.text.toString().trim())
+                                        showMessage("बंद ग्राहक डिलीट हो गया")
+                                    } else {
+                                        showMessage("डिलीट नहीं हुआ")
+                                    }
+                                }
+                                .show()
+                        }
+                                        }
+                                   .show()
+                                   
             }
             .setNegativeButton("बंद करें", null)
             .show()
