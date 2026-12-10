@@ -331,7 +331,7 @@ class MainActivity : Activity() {
     private fun showMessage(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
-
+     
     private fun openMainApp() {
 
         lockScreenLayout.visibility = View.GONE
