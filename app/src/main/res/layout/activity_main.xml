@@ -12,7 +12,7 @@
         android:orientation="vertical"
         android:gravity="center"
         android:padding="28dp"
-        android:background="#1A237E"
+        android:background="#1A237E">
        
         <TextView
             android:layout_width="wrap_content"
