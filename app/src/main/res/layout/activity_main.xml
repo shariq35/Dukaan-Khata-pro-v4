@@ -183,7 +183,23 @@
                 android:background="#FFFFFF"
                 android:padding="14dp"
                 android:visibility="gone">
-
+            <ImageView
+                    android:id="@+id/customerPhoto"
+                    android:layout_width="100dp"
+                    android:layout_height="100dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginBottom="10dp"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="ग्राहक की प्रोफाइल फोटो"
+                    android:visibility="gone"/>
+                <Button
+                    android:id="@+id/chooseCustomerPhotoButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:text="📷 फोटो चुनें"
+                    android:layout_marginBottom="10dp"/>
+                
                 <TextView
                     android:id="@+id/selectedCustomerTitle"
                     android:layout_width="match_parent"
