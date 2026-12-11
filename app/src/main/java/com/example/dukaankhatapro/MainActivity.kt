@@ -70,6 +70,35 @@ class MainActivity : Activity() {
     private val smsPermissionCode = 101
     private val BACKUP_REQUEST = 102
     private val RESTORE_REQUEST = 103
+    private lateinit var customerPhoto: ImageView
+
+    private val customerPhotoPicker =
+    registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && selectedCustomerId.isNotEmpty()) {
+
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) {
+            }
+
+            val saved = database.updateCustomerPhoto(
+                selectedCustomerId,
+                uri.toString()
+            )
+
+            if (saved) {
+                customerPhoto.setImageURI(uri)
+                customerPhoto.visibility = View.VISIBLE
+                showMessage("ग्राहक की फोटो सेव हो गई")
+            } else {
+                showMessage("फोटो सेव नहीं हुई")
+            }
+        }
+    }
+    
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -170,7 +199,21 @@ class MainActivity : Activity() {
         val deleteHistoryButton: Button = findViewById(R.id.deleteHistoryButton)
         val backupButton: Button = findViewById(R.id.backupButton)
         val restoreButton: Button = findViewById(R.id.restoreButton)
-            loadCustomers("")
+
+             customerPhoto = findViewById(R.id.customerPhoto)
+
+        val chooseCustomerPhotoButton: Button =
+             findViewById(R.id.chooseCustomerPhotoButton)
+
+             chooseCustomerPhotoButton.setOnClickListener {
+           if (selectedCustomerId.isEmpty()) {
+              showMessage("पहले ग्राहक चुनें")
+    } else {
+        customerPhotoPicker.launch(arrayOf("image/*"))
+    }
+}
+        
+        loadCustomers("")
                      closedCustomersButton.setOnClickListener {
             showClosedCustomers()
                      }
@@ -437,7 +480,22 @@ class MainActivity : Activity() {
         selectedName = name
         selectedPhone = phone
         selectedCustomerId = customerId
+    
+    val savedPhoto = database.getCustomerPhoto(selectedCustomerId)
 
+           if (!savedPhoto.isNullOrEmpty()) {
+    val photoUri = Uri.parse(savedPhoto)
+      try {
+        customerPhoto.setImageURI(photoUri)
+        customerPhoto.visibility = View.VISIBLE
+    } catch (_: Exception) {
+        customerPhoto.visibility = View.GONE
+    }
+          } else {
+            customerPhoto.setImageDrawable(null)
+             customerPhoto.visibility = View.GONE
+}
+        
         selectedCustomerSection.visibility = View.VISIBLE
 
         selectedCustomerTitle.text =
