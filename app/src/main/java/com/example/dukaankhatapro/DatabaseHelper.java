@@ -19,12 +19,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public void onCreate(SQLiteDatabase db) {
 
         db.execSQL(
-            "CREATE TABLE customers (" +
-            "id INTEGER PRIMARY KEY AUTOINCREMENT," +
-            "name TEXT NOT NULL," +
-            "phone TEXT," +
-            "is_active INTEGER NOT NULL DEFAULT 1)"
-        );
+           "CREATE TABLE customers (" +
+          "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+           "name TEXT NOT NULL," +
+           "phone TEXT," +  
+            "photo_uri TEXT," +
+          "is_active INTEGER NOT NULL DEFAULT 1)"
+);
 
         db.execSQL(
             "CREATE UNIQUE INDEX idx_customer_phone " +
@@ -138,6 +139,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1"
             );
         }
+          if (oldVersion < 5) {
+
+    db.execSQL(
+        "ALTER TABLE customers " +
+        "ADD COLUMN photo_uri TEXT"
+    );
+          }
+        
     }
 
     // ग्राहक जोड़ना
