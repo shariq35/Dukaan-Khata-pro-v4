@@ -1136,7 +1136,7 @@ class MainActivity : Activity() {
             } catch (e: Exception) {
                 database = DatabaseHelper(this)
                 showMessage("Restore में समस्या: ${e.message}")
-           
+            }
        } else if (requestCode == PICK_CUSTOMER_PHOTO && resultCode == RESULT_OK) {
             val uri = data?.data
             if (uri != null && selectedCustomerId.isNotEmpty()) {
