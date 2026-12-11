@@ -12,8 +12,8 @@
         android:orientation="vertical"
         android:gravity="center"
         android:padding="28dp"
-        android:background="#1A237E">
-
+        android:background="#1A237E"
+       
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -63,14 +63,25 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone"
-        android:fillViewport="true">
-
+        android:fillViewport="true"
+        android:background="@drawable/bg_app">
+        
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="14dp">
 
+        <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="SMART UDHAR KHATA"
+                android:textSize="23sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFF"
+                android:gravity="center"
+                android:padding="22dp"
+                android:background="#172B4D"/>
             <!-- Header -->
             <LinearLayout
                 android:layout_width="match_parent"
@@ -87,17 +98,22 @@
                     android:textSize="22sp"
                     android:textStyle="bold"
                     android:textColor="#FFFFFF"/>
-
+        
                 <TextView
-                    android:id="@+id/totalMarketBalance"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="बाज़ार में कुल उधार: ₹0.00"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
-                    android:textColor="#FFD54F"
-                    android:paddingTop="6dp"/>
-            </LinearLayout>
+                   android:id="@+id/totalMarketBalance"
+                   android:layout_width="match_parent"
+                   android:layout_height="wrap_content"
+                   android:text="बाज़ार में कुल उधार: ₹0.00"
+                   android:textSize="20sp"
+                   android:textStyle="bold"
+                   android:textColor="#FFFFFF"
+                   android:gravity="center"
+                   android:padding="20dp"
+                   android:layout_margin="12dp"
+                   android:background="#172B4D"
+                   android:elevation="5dp"/> 
+                
+          </LinearLayout>
 
             <!-- Add Customer -->
             <LinearLayout
@@ -168,21 +184,33 @@
                     android:padding="10dp"
                     android:layout_marginBottom="8dp"/>
 
-                <ListView
+                
+               <ListView
                     android:id="@+id/customerListView"
                     android:layout_width="match_parent"
-                    android:layout_height="170dp"/>
+                    android:layout_height="190dp"
+                    android:divider="#DCE3ED"
+                    android:dividerHeight="1dp"
+                    android:padding="6dp"
+                    android:background="#FFFFFF"
+                    android:elevation="3dp"
+                    android:clipToPadding="false"/>
+                
             </LinearLayout>
 
             <!-- Selected Customer Account -->
+     
             <LinearLayout
-                android:id="@+id/selectedCustomerSection"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="#FFFFFF"
-                android:padding="14dp"
-                android:visibility="gone">
+                   android:id="@+id/selectedCustomerSection"
+                   android:layout_width="match_parent"
+                   android:layout_height="wrap_content"
+                   android:orientation="vertical"
+                   android:background="#FFFFFF"
+                   android:padding="18dp"
+                   android:layout_margin="10dp"
+                   android:elevation="5dp"
+                   android:visibility="gone">
+    
             <ImageView
                     android:id="@+id/customerPhoto"
                     android:layout_width="100dp"
@@ -250,18 +278,20 @@
                     android:orientation="horizontal"
                     android:weightSum="2"
                     android:layout_marginTop="6dp">
-
-                    <Button
-                        android:id="@+id/addUdhar"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="उधार दें (+)"
-                        android:backgroundTint="#C62828"
-                        android:textColor="#FFFFFF"
-                        android:layout_marginEnd="4dp"/>
-
-                    <Button
+        
+                  <Button
+                       android:id="@+id/addUdhar"
+                       android:layout_width="0dp"
+                       android:layout_height="54dp"
+                       android:layout_weight="1"
+                       android:text="उधार दें (+)"
+                       android:textSize="16sp"
+                       android:textStyle="bold"
+                       android:backgroundTint="#C62828"
+                       android:textColor="#FFFFFF"
+                       android:layout_marginEnd="6dp"/>
+                    
+                   <Button
                         android:id="@+id/addJama"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -270,6 +300,7 @@
                         android:backgroundTint="#2E7D32"
                         android:textColor="#FFFFFF"
                         android:layout_marginStart="4dp"/>
+                    
                 </LinearLayout>
 
                 <!-- WhatsApp SMS PDF Buttons -->
@@ -336,10 +367,18 @@
                     android:textSize="15sp"
                     android:paddingBottom="6dp"/>
 
-                <ListView
-                    android:id="@+id/transactionListView"
-                    android:layout_width="match_parent"
-                    android:layout_height="200dp"/>
+                
+              <ListView
+                   android:id="@+id/transactionListView"
+                   android:layout_width="match_parent"
+                   android:layout_height="220dp"
+                   android:divider="#DCE3ED"
+                   android:dividerHeight="1dp"
+                   android:padding="6dp"
+                   android:background="#FFFFFF"
+                   android:elevation="3dp"
+                   android:clipToPadding="false"/>
+                
                 
              <!-- Customer Account Management -->
                 <TextView
@@ -368,7 +407,8 @@
                   android:backgroundTint="#008577"
                   android:textColor="#FFFFFF"  
                   android:layout_marginTop="8dp"/>
-               <Button
+             
+                <Button
                    android:id="@+id/permanentDeleteButton"
                    android:layout_width="match_parent"
                    android:layout_height="wrap_content"
@@ -376,6 +416,7 @@
                    android:backgroundTint="#B71C1C"
                    android:textColor="#FFFFFF"
                    android:layout_marginTop="8dp"/>
+         
                 <Button
                    android:id="@+id/closedCustomersButton"
                    android:layout_width="match_parent"
