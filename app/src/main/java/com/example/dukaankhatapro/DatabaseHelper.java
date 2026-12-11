@@ -211,7 +211,45 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             new String[]{customerId}
         ) > 0;
     }
+             // ग्राहक की फोटो सेव करना
+public boolean updateCustomerPhoto(String customerId, String photoUri) {
 
+    SQLiteDatabase db = getWritableDatabase();
+
+    ContentValues values = new ContentValues();
+    values.put("photo_uri", photoUri);
+
+    return db.update(
+        "customers",
+        values,
+        "id=?",
+        new String[]{customerId}
+    ) > 0;
+}
+
+// ग्राहक की फोटो प्राप्त करना
+public String getCustomerPhoto(String customerId) {
+
+    SQLiteDatabase db = getReadableDatabase();
+
+    Cursor cursor = db.rawQuery(
+        "SELECT photo_uri FROM customers WHERE id=?",
+        new String[]{customerId}
+    );
+
+    String photoUri = null;
+
+    try {
+        if (cursor.moveToFirst()) {
+            photoUri = cursor.getString(0);
+        }
+    } finally {
+        cursor.close();
+    }
+
+    return photoUri;
+}
+    
     // नया लेन-देन जोड़ना
     public boolean addTransaction(
         String customerId,
