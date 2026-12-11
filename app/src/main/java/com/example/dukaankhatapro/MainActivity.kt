@@ -71,33 +71,7 @@ class MainActivity : Activity() {
     private val BACKUP_REQUEST = 102
     private val RESTORE_REQUEST = 103
     private lateinit var customerPhoto: ImageView
-
-    private val customerPhotoPicker =
-    registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null && selectedCustomerId.isNotEmpty()) {
-
-            try {
-                contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            } catch (_: Exception) {
-            }
-
-            val saved = database.updateCustomerPhoto(
-                selectedCustomerId,
-                uri.toString()
-            )
-
-            if (saved) {
-                customerPhoto.setImageURI(uri)
-                customerPhoto.visibility = View.VISIBLE
-                showMessage("ग्राहक की फोटो सेव हो गई")
-            } else {
-                showMessage("फोटो सेव नहीं हुई")
-            }
-        }
-    }
+    private val PICK_CUSTOMER_PHOTO = 104
     
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -205,13 +179,18 @@ class MainActivity : Activity() {
         val chooseCustomerPhotoButton: Button =
              findViewById(R.id.chooseCustomerPhotoButton)
 
-             chooseCustomerPhotoButton.setOnClickListener {
-           if (selectedCustomerId.isEmpty()) {
-              showMessage("पहले ग्राहक चुनें")
-    } else {
-        customerPhotoPicker.launch(arrayOf("image/*"))
-    }
-}
+                     chooseCustomerPhotoButton.setOnClickListener {
+            if (selectedCustomerId.isEmpty()) {
+                showMessage("पहले ग्राहक चुनें")
+            } else {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "image/*"
+                }
+                startActivityForResult(intent, PICK_CUSTOMER_PHOTO)
+            }
+                     }
+                     
         
         loadCustomers("")
                      closedCustomersButton.setOnClickListener {
@@ -1157,7 +1136,32 @@ class MainActivity : Activity() {
             } catch (e: Exception) {
                 database = DatabaseHelper(this)
                 showMessage("Restore में समस्या: ${e.message}")
+           
+       } else if (requestCode == PICK_CUSTOMER_PHOTO && resultCode == RESULT_OK) {
+            val uri = data?.data
+            if (uri != null && selectedCustomerId.isNotEmpty()) {
+                try {
+                    contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                } catch (_: Exception) {
+                }
+
+                val saved = database.updateCustomerPhoto(
+                    selectedCustomerId,
+                    uri.toString()
+                )
+
+                if (saved) {
+                    customerPhoto.setImageURI(uri)
+                    customerPhoto.visibility = View.VISIBLE
+                    showMessage("ग्राहक की फोटो सेव हो गई")
+                } else {
+                    showMessage("फोटो सेव नहीं हुई")
+                }
             }
+            
         }
   }
                           private fun showClosedCustomers() {
