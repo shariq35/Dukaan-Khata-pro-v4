@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#EEF2F6">
+    android:background="@drawable/bg_app">
 
     <!-- PIN Lock Screen -->
     <LinearLayout
@@ -13,20 +13,18 @@
         android:gravity="center"
         android:padding="28dp"
         android:background="#1A237E">
- 
 
-       <TextView
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="🔒 SMART UDhar KHATA"
+            android:text="🔒 SMART UDHAR KHATA"
             android:textSize="27sp"
             android:textStyle="bold"
             android:textColor="#FFFFFF"
             android:gravity="center"
             android:letterSpacing="0.04"
             android:paddingBottom="12dp"/>
-        
-              
+
         <TextView
             android:id="@+id/lockSubtitle"
             android:layout_width="wrap_content"
@@ -36,8 +34,7 @@
             android:textColor="#C5CAE9"
             android:paddingBottom="20dp"/>
 
-        
-       <EditText
+        <EditText
             android:id="@+id/pinInput"
             android:layout_width="220dp"
             android:layout_height="58dp"
@@ -48,24 +45,23 @@
             android:textSize="26sp"
             android:textStyle="bold"
             android:textColor="#172B4D"
-            android:textColorHint="#9AA8BA"  
+            android:textColorHint="#9AA8BA"
             android:background="#FFFFFF"
             android:padding="12dp"
             android:layout_marginBottom="20dp"/>
 
-               
-      <Button
-          android:id="@+id/unlockButton"
-          android:layout_width="220dp"
-          android:layout_height="56dp"
-          android:text="खाता खोलें  →"
-          android:textSize="17sp"
-          android:textStyle="bold"
-          android:backgroundTint="#00897B"
-          android:textColor="#FFFFFF"
-          android:padding="12dp"
-          android:elevation="5dp"/>
-        
+        <Button
+            android:id="@+id/unlockButton"
+            android:layout_width="220dp"
+            android:layout_height="56dp"
+            android:text="खाता खोलें  →"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:backgroundTint="#00897B"
+            android:textColor="#FFFFFF"
+            android:padding="12dp"
+            android:elevation="5dp"/>
+
     </LinearLayout>
 
     <!-- Main App Screen -->
@@ -76,86 +72,76 @@
         android:visibility="gone"
         android:fillViewport="true"
         android:background="@drawable/bg_app">
-        
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="14dp">
 
-        <TextView
+            <!-- Main Header -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="SMART UDHAR KHATA"
-                android:textSize="23sp"
-                android:textStyle="bold"
-                android:textColor="#FFFFFF"
-                android:gravity="center"
-                android:padding="22dp"
-                android:background="#172B4D"/>
-            <!-- Header -->
-            
-              <LinearLayout
-                   android:layout_width="match_parent"
-                   android:layout_height="wrap_content"
-                   android:orientation="vertical"
-                   android:background="#172B4D"
-                   android:padding="22dp"
-                   android:layout_marginBottom="14dp"
-                   android:elevation="5dp">
+                android:orientation="vertical"
+                android:background="#172B4D"
+                android:padding="18dp"
+                android:layout_marginBottom="14dp"
+                android:elevation="5dp">
 
-                  
-               <TextView
-                   android:layout_width="match_parent"
-                   android:layout_height="wrap_content"
-                   android:text="SMART UDHAR KHATA"
-                   android:textSize="25sp"
-                   android:textStyle="bold"
-                   android:textColor="#FFFFFF"
-                   android:gravity="center"
-                   android:letterSpacing="0.05"
-                   android:padding="8dp"/>
-                  
-                
                 <TextView
-                   android:id="@+id/totalMarketBalance"
-                   android:layout_width="match_parent"
-                   android:layout_height="wrap_content"
-                   android:text="बाज़ार में कुल उधार: ₹0.00"
-                   android:textSize="20sp"
-                   android:textStyle="bold"
-                   android:textColor="#FFFFFF"
-                   android:gravity="center"
-                   android:padding="20dp"
-                   android:layout_margin="12dp"
-                   android:background="@drawable/bg_balance"
-                   android:elevation="5dp"/> 
-                
-          </LinearLayout>
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="SMART UDHAR KHATA"
+                    android:textSize="25sp"
+                    android:textStyle="bold"
+                    android:textColor="#FFFFFF"
+                    android:gravity="center"
+                    android:letterSpacing="0.05"
+                    android:padding="8dp"/>
+
+                <TextView
+                    android:id="@+id/totalMarketBalance"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="बाज़ार में कुल उधार: ₹0.00"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:textColor="#FFFFFF"
+                    android:gravity="center"
+                    android:padding="20dp"
+                    android:layout_margin="8dp"
+                    android:background="@drawable/bg_balance"
+                    android:elevation="5dp"/>
+
+            </LinearLayout>
 
             <!-- Add Customer -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:background="#FFFFFF"
+                android:background="@drawable/bg_card"
                 android:padding="14dp"
-                android:layout_marginBottom="14dp">
+                android:layout_marginBottom="14dp"
+                android:elevation="3dp">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="➕ नया ग्राहक जोड़ें"
                     android:textStyle="bold"
-                    android:textSize="16sp"
-                    android:textColor="#1A237E"
+                    android:textSize="18sp"
+                    android:textColor="#172B4D"
                     android:paddingBottom="8dp"/>
 
                 <EditText
                     android:id="@+id/customerName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="ग्राहक का पूरा नाम"/>
+                    android:hint="ग्राहक का पूरा नाम"
+                    android:padding="12dp"
+                    android:backgroundTint="#B0BEC5"/>
 
                 <EditText
                     android:id="@+id/customerPhone"
@@ -163,16 +149,20 @@
                     android:layout_height="wrap_content"
                     android:hint="मोबाइल नंबर (10 अंक)"
                     android:inputType="phone"
-                    android:maxLength="10"/>
+                    android:maxLength="10"
+                    android:padding="12dp"
+                    android:backgroundTint="#B0BEC5"/>
 
                 <Button
                     android:id="@+id/addCustomer"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="52dp"
                     android:text="ग्राहक सुरक्षित करें"
+                    android:textStyle="bold"
                     android:backgroundTint="#1565C0"
                     android:textColor="#FFFFFF"
-                    android:layout_marginTop="4dp"/>
+                    android:layout_marginTop="8dp"/>
+
             </LinearLayout>
 
             <!-- Customer List -->
@@ -180,18 +170,19 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:background="#FFFFFF"
+                android:background="@drawable/bg_card"
                 android:padding="14dp"
-                android:layout_marginBottom="14dp">
+                android:layout_marginBottom="14dp"
+                android:elevation="3dp">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="📋 सभी ग्राहक (खाता देखने के लिए टैप करें)"
                     android:textStyle="bold"
-                    android:textSize="15sp"
-                    android:textColor="#333333"
-                    android:paddingBottom="6dp"/>
+                    android:textSize="16sp"
+                    android:textColor="#172B4D"
+                    android:paddingBottom="8dp"/>
 
                 <EditText
                     android:id="@+id/searchCustomer"
@@ -199,11 +190,10 @@
                     android:layout_height="wrap_content"
                     android:hint="🔍 नाम या मोबाइल नंबर से खोजें..."
                     android:background="#F0F4F8"
-                    android:padding="10dp"
+                    android:padding="12dp"
                     android:layout_marginBottom="8dp"/>
 
-                
-               <ListView
+                <ListView
                     android:id="@+id/customerListView"
                     android:layout_width="match_parent"
                     android:layout_height="190dp"
@@ -213,23 +203,22 @@
                     android:background="@drawable/bg_card"
                     android:elevation="3dp"
                     android:clipToPadding="false"/>
-                
+
             </LinearLayout>
 
             <!-- Selected Customer Account -->
-     
             <LinearLayout
-                   android:id="@+id/selectedCustomerSection"
-                   android:layout_width="match_parent"
-                   android:layout_height="wrap_content"
-                   android:orientation="vertical"
-                   android:background="@drawable/bg_card"
-                   android:padding="18dp"
-                   android:layout_margin="10dp"
-                   android:elevation="5dp"
-                   android:visibility="gone">
-    
-            <ImageView
+                android:id="@+id/selectedCustomerSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="18dp"
+                android:layout_margin="10dp"
+                android:elevation="5dp"
+                android:visibility="gone">
+
+                <ImageView
                     android:id="@+id/customerPhoto"
                     android:layout_width="100dp"
                     android:layout_height="100dp"
@@ -238,15 +227,17 @@
                     android:scaleType="centerCrop"
                     android:contentDescription="ग्राहक की प्रोफाइल फोटो"
                     android:visibility="gone"/>
+
                 <Button
                     android:id="@+id/chooseCustomerPhotoButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="48dp"
                     android:layout_gravity="center_horizontal"
                     android:text="📷 फोटो चुनें"
+                    android:backgroundTint="#1565C0"
+                    android:textColor="#FFFFFF"
                     android:layout_marginBottom="10dp"/>
-                
-                
+
                 <TextView
                     android:id="@+id/selectedCustomerTitle"
                     android:layout_width="match_parent"
@@ -257,8 +248,7 @@
                     android:textColor="#172B4D"
                     android:gravity="center"
                     android:padding="10dp"/>
-                
-      
+
                 <TextView
                     android:id="@+id/balanceText"
                     android:layout_width="match_parent"
@@ -270,7 +260,6 @@
                     android:gravity="center"
                     android:padding="14dp"
                     android:layout_marginTop="6dp"/>
-                
 
                 <CheckBox
                     android:id="@+id/autoSmsCheckbox"
@@ -287,96 +276,105 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="रकम डालें (₹)"
-                    android:inputType="numberDecimal"/>
+                    android:inputType="numberDecimal"
+                    android:padding="12dp"
+                    android:backgroundTint="#B0BEC5"/>
 
                 <EditText
                     android:id="@+id/noteInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="सामान का विवरण या नोट (वैकल्पिक)"/>
+                    android:hint="सामान का विवरण या नोट (वैकल्पिक)"
+                    android:padding="12dp"
+                    android:backgroundTint="#B0BEC5"/>
 
-                <!-- Udhar and Jama Buttons -->
+                <!-- Udhar and Jama -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:weightSum="2"
-                    android:layout_marginTop="6dp">
-        
-                  <Button
-                       android:id="@+id/addUdhar"
-                       android:layout_width="0dp"
-                       android:layout_height="54dp"
-                       android:layout_weight="1"
-                       android:text="उधार दें (+)"
-                       android:textSize="16sp"
-                       android:textStyle="bold"
-                       android:background="@drawable/bg_udhar"
-                       android:textColor="#FFFFFF"
-                       android:layout_marginEnd="6dp"/>
-                    
-                   <Button
+                    android:layout_marginTop="8dp">
+
+                    <Button
+                        android:id="@+id/addUdhar"
+                        android:layout_width="0dp"
+                        android:layout_height="54dp"
+                        android:layout_weight="1"
+                        android:text="उधार दें (+)"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:background="@drawable/bg_udhar"
+                        android:textColor="#FFFFFF"
+                        android:layout_marginEnd="6dp"/>
+
+                    <Button
                         android:id="@+id/addJama"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="54dp"
                         android:layout_weight="1"
                         android:text="जमा लें (-)"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
                         android:background="@drawable/bg_jama"
                         android:textColor="#FFFFFF"
-                        android:layout_marginStart="4dp"/>
-                    
+                        android:layout_marginStart="6dp"/>
+
                 </LinearLayout>
 
-                <!-- WhatsApp SMS PDF Buttons -->
-           <LinearLayout
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:orientation="horizontal"
-                  android:weightSum="3"
-                  android:layout_marginTop="6dp"
-                  android:layout_marginBottom="10dp">
-  
-              <Button
-                   android:id="@+id/whatsappReminder"
-                   android:layout_width="0dp"
-                   android:layout_height="wrap_content"
-                   android:layout_weight="1"
-                   android:text="WhatsApp"
-                   android:textSize="11sp"
-                   android:backgroundTint="#00897B"
-                   android:textColor="#FFFFFF"
-                   android:layout_marginEnd="3dp"/>
-
-              <Button
-                   android:id="@+id/smsReminder"
-                   android:layout_width="0dp"
-                   android:layout_height="wrap_content"
-                   android:layout_weight="1"
-                   android:text="SMS"
-                   android:textSize="12sp"
-                   android:backgroundTint="#1976D2"
-                   android:textColor="#FFFFFF"
-                   android:layout_marginStart="3dp"
-                   android:layout_marginEnd="3dp"/>
-
-               <Button
-                    android:id="@+id/sharePdfButton"
-                    android:layout_width="0dp"
+                <!-- WhatsApp SMS PDF -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="PDF"
-                    android:textSize="12sp"
-                    android:backgroundTint="#5E35B1"
-                    android:textColor="#FFFFFF"
-                    android:layout_marginStart="3dp"/>
+                    android:orientation="horizontal"
+                    android:weightSum="3"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="10dp">
 
-              </LinearLayout>
+                    <Button
+                        android:id="@+id/whatsappReminder"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="WhatsApp"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:backgroundTint="#00897B"
+                        android:textColor="#FFFFFF"
+                        android:layout_marginEnd="3dp"/>
+
+                    <Button
+                        android:id="@+id/smsReminder"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="SMS"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:backgroundTint="#1976D2"
+                        android:textColor="#FFFFFF"
+                        android:layout_marginStart="3dp"
+                        android:layout_marginEnd="3dp"/>
+
+                    <Button
+                        android:id="@+id/sharePdfButton"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="PDF"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:backgroundTint="#5E35B1"
+                        android:textColor="#FFFFFF"
+                        android:layout_marginStart="3dp"/>
+
+                </LinearLayout>
 
                 <!-- Voice Alert -->
                 <Button
                     android:id="@+id/btnVoiceAlert"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="50dp"
                     android:layout_marginBottom="10dp"
                     android:backgroundTint="#1976D2"
                     android:text="🔊 पेमेंट की आवाज़ चालू करें"
@@ -388,94 +386,94 @@
                     android:layout_height="wrap_content"
                     android:text="लेन-देन का इतिहास (History):"
                     android:textStyle="bold"
-                    android:textSize="15sp"
-                    android:paddingBottom="6dp"/>
+                    android:textSize="16sp"
+                    android:textColor="#172B4D"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"/>
 
-                
-              <ListView
-                   android:id="@+id/transactionListView"
-                   android:layout_width="match_parent"
-                   android:layout_height="220dp"
-                   android:divider="#DCE3ED"
-                   android:dividerHeight="1dp"
-                   android:padding="6dp"
-                   android:background="#FFFFFF"
-                   android:elevation="3dp"
-                   android:clipToPadding="false"/>
-                
-                
-             <!-- Customer Account Management -->
+                <ListView
+                    android:id="@+id/transactionListView"
+                    android:layout_width="match_parent"
+                    android:layout_height="220dp"
+                    android:divider="#DCE3ED"
+                    android:dividerHeight="1dp"
+                    android:padding="6dp"
+                    android:background="@drawable/bg_card"
+                    android:elevation="3dp"
+                    android:clipToPadding="false"/>
+
+                <!-- Account Management -->
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="⚙️ खाता प्रबंधन"
                     android:textSize="18sp"
                     android:textStyle="bold"
-                    android:textColor="#1A237E"
+                    android:textColor="#172B4D"
                     android:paddingTop="16dp"
                     android:paddingBottom="8dp"/>
 
-                 <Button
+                <Button
                     android:id="@+id/closeCustomerButton"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="50dp"
                     android:text="🔒 ग्राहक का खाता बंद करें"
+                    android:textStyle="bold"
                     android:backgroundTint="#455A64"
                     android:textColor="#FFFFFF"/>
-                   
-               <Button
-                  android:id="@+id/editCustomerButton"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:text="✏️ ग्राहक का नाम बदलें"
-                  android:backgroundTint="#008577"
-                  android:textColor="#FFFFFF"  
-                  android:layout_marginTop="8dp"/>
-             
+
                 <Button
-                   android:id="@+id/permanentDeleteButton"
-                   android:layout_width="match_parent"
-                   android:layout_height="wrap_content"
-                   android:text="❌ ग्राहक हमेशा के लिए डिलीट करें"
-                   android:backgroundTint="#B71C1C"
-                   android:textColor="#FFFFFF"
-                   android:layout_marginTop="8dp"/>
-         
+                    android:id="@+id/editCustomerButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:text="✏️ ग्राहक का नाम बदलें"
+                    android:textStyle="bold"
+                    android:backgroundTint="#008577"
+                    android:textColor="#FFFFFF"
+                    android:layout_marginTop="8dp"/>
+
                 <Button
-                   android:id="@+id/closedCustomersButton"
-                   android:layout_width="match_parent"
-                   android:layout_height="wrap_content"
-                   android:text="📂 बंद ग्राहक देखें"
-                   android:backgroundTint="#1565C0"
-                   android:textColor="#FFFFFF"
-                   android:layout_marginTop="8dp"/>
-                
+                    android:id="@+id/permanentDeleteButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:text="❌ ग्राहक हमेशा के लिए डिलीट करें"
+                    android:textStyle="bold"
+                    android:backgroundTint="#B71C1C"
+                    android:textColor="#FFFFFF"
+                    android:layout_marginTop="8dp"/>
+
+                <Button
+                    android:id="@+id/closedCustomersButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:text="📂 बंद ग्राहक देखें"
+                    android:textStyle="bold"
+                    android:backgroundTint="#1565C0"
+                    android:textColor="#FFFFFF"
+                    android:layout_marginTop="8dp"/>
+
                 <Button
                     android:id="@+id/deleteHistoryButton"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="50dp"
                     android:text="🗑️ पूरी हिस्ट्री डिलीट करें"
+                    android:textStyle="bold"
                     android:backgroundTint="#C62828"
-                    android:textColor="#FFFFFF"/>
+                    android:textColor="#FFFFFF"
+                    android:layout_marginTop="8dp"/>
 
                 <Button
-                   android:id="@+id/backupButton"
-                   android:layout_width="match_parent"
-                   android:layout_height="wrap_content"
-                   android:text="📥 डेटा बैकअप लें"
-                   android:backgroundTint="#1565C0"
-                   android:textColor="#FFFFFF"/>
+                    android:id="@+id/backupButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:text="📥 डेटा बैकअप लें"
+                    android:textStyle="bold"
+                    android:backgroundTint="#1565C0"
+                    android:textColor="#FFFFFF"
+                    android:layout_marginTop="8dp"/>
 
-               <Button
-                   android:id="@+id/restoreButton"
-                   android:layout_width="match_parent"
-                   android:layout_height="wrap_content"
-                   android:text="📤 पुराना बैकअप वापस लाएं"
-                   android:backgroundTint="#00897B"
-                   android:textColor="#FFFFFF"/>
-                
-            </LinearLayout>
-
-        </LinearLayout>
-    </ScrollView>
-</FrameLayout>
+                <Button
+                    android:id="@+id/restoreButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+         
