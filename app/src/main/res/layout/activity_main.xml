@@ -476,4 +476,13 @@
                     android:id="@+id/restoreButton"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
-         
+                    android:text="♻️ डेटा रिस्टोर करें"
+                    android:textStyle="bold"
+                    android:backgroundTint="#2E7D32"
+                    android:textColor="#FFFFFF"
+                    android:layout_marginTop="8dp"/>
+
+    </LinearLayout>
+</ScrollView>
+</FrameLayout>
+
