@@ -48,7 +48,7 @@
             android:textSize="26sp"
             android:textStyle="bold"
             android:textColor="#172B4D"
-            android:hintTextColor="#9AA8BA"
+            android:textColorHint="#9AA8BA"  
             android:background="#FFFFFF"
             android:padding="12dp"
             android:layout_marginBottom="20dp"/>
